@@ -71,3 +71,12 @@ no `CLAUDE.md`.
   repetidos; entradas de histórico com `watched_at` ilegível (as legíveis são gravadas no formato do app). Pastas da
   biblioteca repetidas ainda fazem o import falhar sem mudar nada. Exports de cada versão 2.x ficam em
   `db/backup/fixtures/` e são importados nos testes.
+- Cópias do banco (`db/snapshots.rs`, regras em `domain/database_backup.rs`), em `backups/` ao lado do `mnemo.db`, com o
+  tipo e a hora no nome (`mnemo-daily-<ms>.db`). São feitas com `VACUUM INTO` num `.part` que só ganha o nome quando
+  completo; outros arquivos da pasta nunca são tocados. A cópia antes de uma migração é feita em `Db::open`, e uma
+  falha nela só vai para o log (as migrações são atômicas). Um banco novo ou uma biblioteca vazia não geram cópias, para
+  não empurrar as boas para fora.
+- Restaurar: `prepare_restore` copia o backup para `mnemo.db.restore`, depois de conferir (`quick_check`, versão do
+  esquema) e de guardar o estado atual; o app reinicia, e `apply_pending_restore` apaga os journals do banco antigo
+  (`-wal`, `-shm`, `-journal`, que o SQLite aplicaria ao arquivo novo) e troca o arquivo antes de abri-lo, tentando por
+  até 5 s enquanto a instância anterior o solta. Uma cópia de versão anterior é migrada ao abrir.

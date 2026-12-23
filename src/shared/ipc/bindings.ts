@@ -210,6 +210,14 @@ export const commands = {
 	/**  Replaces the library with a JSON export (current or legacy format). All or nothing. */
 	importLibrary: (path: string) => typedError<ImportSummary, IpcError>(__TAURI_INVOKE("import_library", { path })),
 	getDatabaseInfo: () => typedError<DatabaseInfo, IpcError>(__TAURI_INVOKE("get_database_info")),
+	/**  Copies of the database made on their own or by hand, newest first. */
+	listDatabaseBackups: () => typedError<DatabaseBackup[], IpcError>(__TAURI_INVOKE("list_database_backups")),
+	createDatabaseBackup: () => typedError<DatabaseBackup, IpcError>(__TAURI_INVOKE("create_database_backup")),
+	/**
+	 *  Goes back to a backup, named as in the list: backs up the current state, then restarts the app, which replaces the
+	 *  database before opening it.
+	 */
+	restoreDatabaseBackup: (name: string) => typedError<null, IpcError>(__TAURI_INVOKE("restore_database_backup", { name })),
 	listOrphanedVideos: () => typedError<Video[], IpcError>(__TAURI_INVOKE("list_orphaned_videos")),
 	cleanOrphanedVideos: () => typedError<number, IpcError>(__TAURI_INVOKE("clean_orphaned_videos")),
 	/**  Videos whose file disappeared from a library folder; they keep their data until cleaned or found again. */
@@ -334,6 +342,17 @@ export type AudioTrack = {
 	isDefault: boolean,
 };
 
+/**  Why a backup was made. Each kind is kept apart, so daily backups never push out the one made before an update. */
+export type BackupKind = 
+/**  The first time the app starts on a day. */
+"daily" | 
+/**  Before a newer version of the app changes the database. */
+"migration" | 
+/**  Asked for in Settings. */
+"manual" | 
+/**  The library as it was before another backup was restored. */
+"restore";
+
 /**  What clearing the copies did. Copies open in the player cannot be deleted and are kept. */
 export type ClearedPlayableCopies = {
 	freedBytes: number,
@@ -346,6 +365,15 @@ export type DailyWatchTotal = {
 	day: string,
 	videos: number,
 	seconds: number,
+};
+
+export type DatabaseBackup = {
+	/**  The file's name in the backups folder, which identifies the backup. */
+	name: string,
+	kind: BackupKind,
+	/**  Unix time in milliseconds. */
+	createdMs: number,
+	sizeBytes: number,
 };
 
 export type DatabaseInfo = {

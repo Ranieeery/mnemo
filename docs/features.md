@@ -437,6 +437,15 @@ teclado e mouse (ver `CLAUDE.md`).
 - Informações do banco, vídeos sumidos e órfãos (lista e limpeza com confirmação; sumidos de pastas escondidas só
   contados), versão do app.
 
+### Backups do banco (Settings → Maintenance → Backups)
+- O Mnemo copia o banco sozinho: uma vez por dia (dia UTC), ao iniciar, se a biblioteca não estiver vazia, e antes de
+  uma versão nova migrá-lo. "Back up now" faz uma cópia na hora. Thumbnails e vídeos não entram.
+- Ficam as mais recentes de cada tipo: 5 diárias, 5 manuais, 2 de antes de uma migração e 2 de antes de um restore.
+- A lista mostra data, tipo ("Daily", "Before an update", "Made by you", "Before a restore") e tamanho. "Restore" pede
+  confirmação, guarda antes a biblioteca atual como "Before a restore" e reinicia o app, que abre com a cópia. Uma cópia
+  danificada ou feita por uma versão mais nova é recusada com o motivo, sem mudar nada.
+- Se o app não conseguir abrir o banco, o diálogo de erro diz onde estão as cópias.
+
 ### Atualizações (Settings → Maintenance → Updates)
 - Só avisa: nada é baixado nem instalado. A versão em execução é comparada com a última release publicada no GitHub
   (`/releases/latest`: nunca draft nem pre-release). Avisa só se a tag (`X.Y.Z`, com ou sem `v`) for estritamente

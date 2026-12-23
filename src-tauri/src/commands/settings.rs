@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use tauri::{AppHandle, State};
 
+use crate::domain::database_backup::DatabaseBackup;
 use crate::domain::layout::SidebarPreferences;
 use crate::domain::models::{
     AppSettings, DatabaseInfo, ImportSummary, LibraryStats, MissingVideos, PlayerPreferences, Video,
@@ -10,7 +11,7 @@ use crate::domain::playable_copy::{ClearedPlayableCopies, PlayableCopiesUsage, P
 use crate::domain::shortcuts::KeyboardShortcuts;
 use crate::domain::subtitle_style::SubtitleStyle;
 use crate::error::AppResult;
-use crate::services::{asset_scope, backup, library, maintenance, watch};
+use crate::services::{asset_scope, backup, database_backups, library, maintenance, now_ms, watch};
 use crate::state::AppState;
 
 #[tauri::command]
@@ -163,6 +164,37 @@ pub async fn list_orphaned_videos(state: State<'_, AppState>) -> AppResult<Vec<V
 #[specta::specta]
 pub async fn clean_orphaned_videos(state: State<'_, AppState>) -> AppResult<i64> {
     maintenance::clean_orphaned_videos(&state.db, &state.paths.thumbnails).await
+}
+
+/// Copies of the database made on their own or by hand, newest first.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_database_backups(state: State<'_, AppState>) -> AppResult<Vec<DatabaseBackup>> {
+    database_backups::list(state.paths.database_backups.clone()).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn create_database_backup(state: State<'_, AppState>) -> AppResult<DatabaseBackup> {
+    database_backups::back_up_now(&state.db, state.paths.database_backups.clone(), now_ms()).await
+}
+
+/// Goes back to a backup, named as in the list: backs up the current state, then restarts the app, which replaces the
+/// database before opening it.
+#[tauri::command]
+#[specta::specta]
+pub async fn restore_database_backup(app: AppHandle, state: State<'_, AppState>, name: String) -> AppResult<()> {
+    let paths = &state.paths;
+    database_backups::prepare_restore(
+        &state.db,
+        paths.database.clone(),
+        paths.database_backups.clone(),
+        name,
+        now_ms(),
+    )
+    .await?;
+    app.request_restart();
+    Ok(())
 }
 
 /// Videos whose file disappeared from a library folder; they keep their data until cleaned or found again.

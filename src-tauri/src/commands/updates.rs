@@ -2,7 +2,7 @@ use tauri::State;
 
 use crate::domain::updates::{UpdateCheck, UpdateStatus};
 use crate::error::AppResult;
-use crate::services::updates::now_ms;
+use crate::services::now_ms;
 use crate::state::AppState;
 
 /// Whether updates are checked automatically, when the last check got an answer and the newer version it found.

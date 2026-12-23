@@ -123,7 +123,7 @@ src-tauri/src/
 │                       # disco (watcher e reconciliação), busca, visualização, pastas escondidas, grupos, tags, backup, manutenção,
 │                       # legendas, sistema, escopo de assets, aviso de atualização (GitHub)
 ├── db/                 # conexão, migrations.rs e repositórios (videos, presence, watch, orphans, tags, folders,
-│                       # settings, history, backup, hidden, groups, layout)
+│                       # settings, history, backup (JSON), snapshots (cópias do arquivo), hidden, groups, layout)
 └── domain/             # tipos e regras puras: extensões e mídia, limiar, ordem natural, faixas de pasta, modo de
                         # exibição, ordem, nome e cor das pastas da biblioteca, pastas escondidas, realocação, layout
                         # da janela, player, estilo de legenda, atalhos, zoom, tags, regra de busca, versões de release, cópias
@@ -183,6 +183,8 @@ src/
   cada um estão em `docs/database.md`.
 - **Migrações versionadas** (`rusqlite_migration`, em `db/migrations.rs`; o que cada uma faz em `docs/database.md`).
 - Nunca edite uma migração já existente; crie uma nova.
+- Cópias automáticas do banco em `backups/`, ao lado do `mnemo.db` (diária e antes de migrar), restauráveis em Settings
+  (`db/snapshots.rs`, `docs/database.md`).
 - Filtros por pasta usam faixas sobre o índice de `file_path` (`domain::paths::FolderBounds`), nunca `LIKE`.
 - Remover vídeos ou pastas também remove as thumbnails (só dentro do diretório de thumbnails). Remover uma pasta
   mantém o que outra pasta da biblioteca ainda cobre: tudo, se ela está dentro de outra, e o conteúdo das pastas da

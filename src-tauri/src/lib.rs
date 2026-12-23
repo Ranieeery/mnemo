@@ -19,8 +19,8 @@ use tracing_subscriber::{EnvFilter, fmt};
 
 use crate::domain::window::LogicalSize;
 use crate::error::{AppError, AppResult};
-use crate::services::asset_scope;
 use crate::services::window::WindowControl;
+use crate::services::{asset_scope, database_backups, now_ms};
 use crate::state::AppState;
 
 /// Written again at every start, in the app's log folder. Release builds have no console, so this file is the only
@@ -76,6 +76,7 @@ fn start(app: &AppHandle) -> AppResult<()> {
     tauri::async_runtime::spawn(async move { sync.start() });
     let playable_copies = state.playable_copies.clone();
     tauri::async_runtime::spawn(async move { playable_copies.clean_up(None).await });
+    tauri::async_runtime::spawn(back_up_daily(state.db.clone(), state.paths.database_backups.clone()));
     tauri::async_runtime::spawn(
         state
             .updates
@@ -84,6 +85,13 @@ fn start(app: &AppHandle) -> AppResult<()> {
     );
     app.manage(state);
     Ok(())
+}
+
+/// The day's database backup. The app works without it, so a failure is only logged.
+async fn back_up_daily(database: db::Db, dir: PathBuf) {
+    if let Err(error) = database_backups::back_up_daily(&database, dir, now_ms()).await {
+        tracing::warn!(%error, "could not make the daily database backup");
+    }
 }
 
 /// Gives the window the interface zoom it was left with. A failure only leaves it at 100%, so it is logged.
@@ -117,9 +125,18 @@ fn report_startup_failure(app: &AppHandle, error: &AppError, log_file: Option<Pa
         }
     }
     let details = log_file.map_or_else(String::new, |path| format!("\n\nDetails are in {}.", path.display()));
+    let backups = state::database_backups_dir(app)
+        .and_then(|dir| Ok((!db::snapshots::list(&dir)?.is_empty()).then_some(dir)))
+        .ok()
+        .flatten()
+        .map_or_else(String::new, |dir| {
+            format!("\n\nBackups of the library are in {}.", dir.display())
+        });
     let quit = app.clone();
     app.dialog()
-        .message(format!("Mnemo could not open your library.\n\n{error}{details}"))
+        .message(format!(
+            "Mnemo could not open your library.\n\n{error}{details}{backups}"
+        ))
         .title("Mnemo")
         .kind(MessageDialogKind::Error)
         .show(move |_| quit.exit(1));

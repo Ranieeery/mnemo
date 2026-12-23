@@ -191,6 +191,11 @@ fn migrations() -> Migrations<'static> {
     ])
 }
 
+/// How many migrations the database still needs; negative when a newer version of the app wrote it.
+pub fn pending(connection: &Connection) -> AppResult<i32> {
+    Ok(migrations().pending_migrations(connection)?)
+}
+
 pub fn run(connection: &mut Connection) -> AppResult<()> {
     migrations().to_latest(connection)?;
     Ok(())

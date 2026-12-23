@@ -8,19 +8,28 @@ use crate::error::{AppError, AppResult};
 use crate::services::media::Ffmpeg;
 use crate::services::media::playable_copy::PlayableCopies;
 use crate::services::media::processing::{Notifier, Processor};
+use crate::services::now_ms;
 use crate::services::search::SearchGate;
 use crate::services::sync::{LibrarySync, SyncNotifier, Timing};
 use crate::services::updates::{self, UpdateChecker};
 
 const DATABASE_FILE: &str = "mnemo.db";
+const BACKUPS_DIR: &str = "backups";
 const THUMBNAILS_DIR: &str = "thumbnails";
 const PLAYABLE_COPIES_DIR: &str = "playable-copies";
 
 pub struct AppPaths {
     pub database: PathBuf,
+    /// Copies of the database (`db::snapshots`), next to it.
+    pub database_backups: PathBuf,
     pub thumbnails: PathBuf,
     /// MP4 copies of videos the player cannot open as they are (`services::media::playable_copy`).
     pub playable_copies: PathBuf,
+}
+
+/// The database backups, in a folder next to the database.
+pub fn database_backups_dir(app: &AppHandle) -> AppResult<PathBuf> {
+    Ok(app.path().app_config_dir()?.join(BACKUPS_DIR))
 }
 
 impl AppPaths {
@@ -36,6 +45,7 @@ impl AppPaths {
         }
         Ok(Self {
             database: config_dir.join(DATABASE_FILE),
+            database_backups: database_backups_dir(app)?,
             thumbnails,
             playable_copies,
         })
@@ -59,7 +69,7 @@ pub struct AppState {
 impl AppState {
     pub fn initialize(app: &AppHandle, notify: Notifier, notify_sync: SyncNotifier) -> AppResult<Self> {
         let paths = AppPaths::resolve(app)?;
-        let db = Db::open(&paths.database)?;
+        let db = Db::open(&paths.database, &paths.database_backups, now_ms())?;
         let cores = std::thread::available_parallelism().map_or(1, usize::from);
         let processor = Processor::new(
             db.clone(),

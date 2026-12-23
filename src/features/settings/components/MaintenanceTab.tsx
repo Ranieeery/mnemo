@@ -14,6 +14,7 @@ import {
     useMissingVideos,
     useOrphanedVideos,
 } from "../queries";
+import { BackupsCard } from "./BackupsCard";
 import { SettingRow } from "./SettingRow";
 import { UpdatesCard } from "./UpdatesCard";
 
@@ -144,6 +145,7 @@ export function MaintenanceTab() {
         <div className="flex flex-col gap-6">
             <MissingCard />
             <OrphansCard />
+            <BackupsCard />
             <DatabaseInfoCard />
             <UpdatesCard />
             <p className="text-small text-text-subtle">Mnemo {version.data ?? ""}</p>

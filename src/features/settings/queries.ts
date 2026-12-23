@@ -18,6 +18,33 @@ export function useDatabaseInfo() {
     return useQuery({ queryKey: queryKeys.databaseInfo(), queryFn: () => call(commands.getDatabaseInfo()) });
 }
 
+export function useDatabaseBackups() {
+    return useQuery({ queryKey: queryKeys.databaseBackups(), queryFn: () => call(commands.listDatabaseBackups()) });
+}
+
+export function useCreateDatabaseBackup() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: () => call(commands.createDatabaseBackup()),
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: queryKeys.databaseBackups() });
+            toast({ title: "Library backed up", tone: "success" });
+        },
+        onError: (error) =>
+            toast({ title: "Could not back up the library", description: errorMessage(error), tone: "danger" }),
+    });
+}
+
+/** Goes back to a backup. On success the backend restarts the app, so there is nothing to refresh. */
+export function useRestoreDatabaseBackup() {
+    return useMutation({
+        mutationFn: (name: string) => call(commands.restoreDatabaseBackup(name)),
+        onSuccess: () => toast({ title: "Restarting Mnemo…" }),
+        onError: (error) =>
+            toast({ title: "Could not restore the backup", description: errorMessage(error), tone: "danger" }),
+    });
+}
+
 export function useOrphanedVideos() {
     return useQuery({ queryKey: queryKeys.orphanedVideos(), queryFn: () => call(commands.listOrphanedVideos()) });
 }

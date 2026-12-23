@@ -4,7 +4,7 @@
 mod github;
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use semver::Version;
 
@@ -12,6 +12,7 @@ use crate::db::Db;
 use crate::db::settings::{self, CheckForUpdates, LastUpdateCheck, NotifiedUpdateVersion};
 use crate::domain::updates::{ReleaseTag, UpdateCheck, UpdateStatus, is_check_due};
 use crate::error::{AppError, AppResult};
+use crate::services::now_ms;
 use github::GitHubReleases;
 
 /// The automatic check waits this long after startup, so it never delays opening the library.
@@ -51,15 +52,6 @@ impl ReleaseSource for FakeLatestRelease {
         }
         Ok(self.0.clone())
     }
-}
-
-/// Unix time in milliseconds, as the check times are stored.
-pub fn now_ms() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .ok()
-        .and_then(|elapsed| i64::try_from(elapsed.as_millis()).ok())
-        .unwrap_or_default()
 }
 
 /// What a check that got an answer found.

@@ -13,6 +13,7 @@ mod migrations;
 pub mod orphans;
 pub mod presence;
 pub mod settings;
+pub mod snapshots;
 pub mod tags;
 pub mod videos;
 pub mod watch;
@@ -30,9 +31,15 @@ pub struct Db {
 }
 
 impl Db {
-    /// Opens (or creates) the database file and brings its schema up to date, preserving legacy data.
-    pub fn open(path: &Path) -> AppResult<Self> {
+    /// Opens (or creates) the database file and brings its schema up to date, preserving legacy data. A backup waiting
+    /// to be restored replaces the file first, and a database about to be migrated is copied to `backups_dir`.
+    pub fn open(path: &Path, backups_dir: &Path, now_ms: i64) -> AppResult<Self> {
+        snapshots::apply_pending_restore(path)?;
         let connection = Connection::open(path)?;
+        // Migrations are atomic, so a missing backup (a full disk) is no reason to keep the library closed.
+        if let Err(error) = snapshots::write_before_migrating(&connection, backups_dir, now_ms) {
+            tracing::warn!(%error, "could not back up the database before migrating it");
+        }
         Self::initialize(connection)
     }
 

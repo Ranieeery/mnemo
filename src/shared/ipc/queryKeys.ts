@@ -30,6 +30,7 @@ export const queryKeys = {
     orphanedVideos: () => ["library", "orphans"] as const,
     missingVideos: () => ["library", "missing"] as const,
     databaseInfo: () => ["library", "database-info"] as const,
+    databaseBackups: () => ["library", "database-backups"] as const,
     subtitle: (path: string) => ["subtitle", path] as const,
     mediaTracks: (path: string) => ["media-tracks", path] as const,
     embeddedSubtitle: (path: string, index: number) => ["embedded-subtitle", path, index] as const,

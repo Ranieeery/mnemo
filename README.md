@@ -85,7 +85,9 @@ thumbnails, tags and watch progress in a local SQLite database.
   history, even when the change was made while Mnemo was closed. Deleted videos are kept aside for 30 days in case
   they come back. Unplugged drives never lose anything, and a folder moved, renamed or whose drive got another
   letter can be located again, keeping everything (files are never moved).
-- **Backup:** export the whole library to JSON and import it back (exports from Mnemo 1.x are accepted too).
+- **Backup:** Mnemo copies its database once a day and before an update changes it, and Settings → Maintenance can
+  restore any of those copies. You can also export the whole library to JSON and import it back (exports from Mnemo 1.x
+  are accepted too).
 - **Maintenance:** library statistics, database details and cleanup of videos that no longer belong to a folder or
   whose file is gone.
 - **Update notices:** Mnemo tells you when a newer version is published on GitHub, with a link to its release page,
