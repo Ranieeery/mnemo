@@ -1,5 +1,6 @@
 // PreToolUse hook: turns rules from CLAUDE.md into hard stops. Refuses editing the generated bindings, changing a
-// migration that already exists, and git commands that commit, push or create branches or tags.
+// migration that already exists, and git commands that push, bring in or rewrite commits, skip the git hooks or create
+// branches or tags. Plain commits are allowed.
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { type HookInput, projectDir, readHookInput } from "./input";
@@ -7,8 +8,8 @@ import { type HookInput, projectDir, readHookInput } from "./input";
 const BINDINGS = "src/shared/ipc/bindings.ts";
 const MIGRATIONS = "src-tauri/src/db/migrations.rs";
 
-/** Subcommands that write commits or publish them. */
-const COMMITTING = new Set(["commit", "push", "merge", "rebase", "cherry-pick", "revert", "am", "pull"]);
+/** Subcommands that publish commits, or bring in or rewrite others. */
+const REFUSED = new Set(["push", "merge", "rebase", "cherry-pick", "revert", "am", "pull"]);
 
 function deny(reason: string): never {
     process.stdout.write(
@@ -34,7 +35,7 @@ function gitViolation(command: string): string | null {
     for (const [, , subcommand = "", rest = ""] of command.matchAll(pattern)) {
         const args = rest.trim().split(/\s+/).filter(Boolean);
         const has = (...flags: string[]) => args.some((arg) => flags.includes(arg));
-        if (COMMITTING.has(subcommand) || has("--no-verify")) {
+        if (REFUSED.has(subcommand) || has("--no-verify")) {
             return `git ${subcommand}`;
         }
         const createsBranch =
@@ -105,8 +106,8 @@ if (typeof toolInput.command === "string") {
     const violation = gitViolation(toolInput.command);
     if (violation) {
         deny(
-            `"${violation}" is not allowed in this repository (CLAUDE.md): the user reviews and commits. ` +
-                "Change the files and hand over the `git add` commands and a suggested commit message instead."
+            `"${violation}" is not allowed in this repository (CLAUDE.md): only plain commits are. ` +
+                "Hand the command over to the user instead."
         );
     }
 }

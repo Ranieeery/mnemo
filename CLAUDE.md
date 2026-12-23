@@ -16,14 +16,14 @@ explorador de arquivos, com metadados, thumbnails, tags e progresso de reproduç
   `docs/features.md` deve continuar funcionando, incluindo todos os atalhos de teclado e mouse.
 - **Compatibilidade de dados:** quem atualiza o app abre o `mnemo.db` atual sem perder nada (inclusive bancos criados
   pelas versões 1.x), e exports JSON antigos continuam importáveis.
-- **Git:** não faça commit, push, nem crie branches. Apenas altere os arquivos; a revisão e os commits são feitos por mim.
-  Ao fim de um trabalho, passe os comandos `git add` e a mensagem de commit sugerida. **Nunca** commite sem permissão
-  explícita para aquele commit, e nunca com linha de autoria (`Co-Authored-By` ou similar).
+- **Git:** ao fim de um trabalho, com as checagens passando, faça o commit na branch atual sem pedir: um por mudança, só
+  com os arquivos dela, e **nunca** com linha de autoria (`Co-Authored-By` ou similar). Push, merge, rebase, branches,
+  tags e `--no-verify` continuam sendo só meus (o hook `.claude/hooks/guard.ts` os bloqueia): passe os comandos.
 - Para mudanças grandes ou que alterem arquitetura, apresente um plano e aguarde aprovação antes de codar.
 - **Testes sempre que possível.** Todo bug corrigido ganha um teste de regressão.
 - Não crie arquivos desnecessários, não deixe código morto, não duplique lógica. Antes de criar um utilitário, procure
   se já existe um.
-- Converse comigo em português. Código, nomes, comentários, textos da interface e mensagens de commit sugeridas em
+- Converse comigo em português. Código, nomes, comentários, textos da interface e mensagens de commit em
   inglês (commits semânticos; versão em semver).
 - **Release notes** (quando pedidas, em inglês, Markdown, para quem usa o app, sem detalhes internos):
   `# Mnemo X.Y.Z`, um parágrafo de abertura (o que a versão traz e a compatibilidade com dados de versões

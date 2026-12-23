@@ -15,7 +15,7 @@ Runs the checks that CLAUDE.md requires before a change is ready, cheapest first
 - Stop at the first failing step. Show the relevant part of its output (the failing tests or the errors, not the
   whole log) and do not run the next steps.
 - Never "fix" a failure by weakening a test or a lint rule. Report it, and fix the code only if the user asked for it.
-- Never commit. The git guard blocks it anyway.
+- Only check: committing is a separate step, after this passes.
 
 ## Steps
 

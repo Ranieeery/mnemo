@@ -58,7 +58,7 @@ Save the draft to `release-notes-<new>.md` in the scratchpad directory and show 
 
 ## 4. Hand over
 
-Never run these yourself; the git guard blocks committing and tagging anyway. Give them to the user in order. The
+Never run these yourself; the git guard blocks tagging and pushing anyway. Give them to the user in order. The
 Rust checks run inside `src-tauri`, so every later step must start back at the repository root: the paths below are
 relative to it. Tell the user to stop at the first command that fails. In particular, a failed `git commit` must
 never be followed by the tag, or the tag points at the previous commit.
