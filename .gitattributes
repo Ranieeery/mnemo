@@ -1,0 +1,5 @@
+# TypeScript tests stay out of GitHub's language statistics.
+*.test.ts -linguist-detectable
+*.test.tsx -linguist-detectable
+src/shared/test/** -linguist-detectable
+src/app/testApp.tsx -linguist-detectable
