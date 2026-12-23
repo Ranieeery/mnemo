@@ -101,8 +101,12 @@ export const commands = {
 	lastWatchedAt: string | null,
 	createdAt: string | null,
 	updatedAt: string | null,
+	/**  How much later than written the subtitles show; negative is earlier. */
+	subtitleDelayMs: number,
 } | null, IpcError>(__TAURI_INVOKE("get_video", { path })),
 	updateVideoDetails: (id: number, title: string, description: string) => typedError<Video, IpcError>(__TAURI_INVOKE("update_video_details", { id, title, description })),
+	/**  Stores how much later the subtitles of a video show, in milliseconds (negative: earlier). */
+	setSubtitleDelay: (id: number, delayMs: number) => typedError<Video, IpcError>(__TAURI_INVOKE("set_subtitle_delay", { id, delayMs })),
 	setWatched: (id: number, watched: boolean) => typedError<Video, IpcError>(__TAURI_INVOKE("set_watched", { id, watched })),
 	/**  Saves the playback position; `finished` is set when playback reached the end of the video. */
 	saveProgress: (id: number, positionSeconds: number | null, finished: boolean) => typedError<Video, IpcError>(__TAURI_INVOKE("save_progress", { id, positionSeconds, finished })),
@@ -264,7 +268,7 @@ export const events = {
 };
 
 /* Constants */
-export const DEFAULT_KEYBOARD_SHORTCUTS = {"fullscreen":["F"],"historyBack":["Alt+ArrowLeft"],"historyForward":["Alt+ArrowRight"],"miniPlayer":["I"],"mute":["M"],"pinWindow":[],"playPause":["Space","K"],"seekBack10":["J"],"seekBack5":["ArrowLeft"],"seekForward10":["L"],"seekForward5":["ArrowRight"],"speedDown":["["],"speedReset":["Backspace"],"speedUp":["]"],"subtitles":["C"],"theater":["T"],"volumeDown":["ArrowDown"],"volumeUp":["ArrowUp"]} as const;
+export const DEFAULT_KEYBOARD_SHORTCUTS = {"fullscreen":["F"],"historyBack":["Alt+ArrowLeft"],"historyForward":["Alt+ArrowRight"],"miniPlayer":["I"],"mute":["M"],"pinWindow":[],"playPause":["Space","K"],"seekBack10":["J"],"seekBack5":["ArrowLeft"],"seekForward10":["L"],"seekForward5":["ArrowRight"],"speedDown":["["],"speedReset":["Backspace"],"speedUp":["]"],"subtitles":["C"],"subtitlesEarlier":["G"],"subtitlesLater":["H"],"theater":["T"],"volumeDown":["ArrowDown"],"volumeUp":["ArrowUp"]} as const;
 
 export const DEFAULT_PLAYABLE_COPY_SETTINGS = {"limitGb":5,"mode":"ask"} as const;
 
@@ -289,6 +293,8 @@ export const MAX_PLAYABLE_COPY_LIMIT_GB = 200 as const;
 export const MAX_PLAYBACK_SPEED = 2.0 as const;
 
 export const MAX_SIDEBAR_WIDTH = 400 as const;
+
+export const MAX_SUBTITLE_DELAY_MS = 60000 as const;
 
 export const MAX_SUBTITLE_POSITION = 40 as const;
 
@@ -317,6 +323,8 @@ export const NAMED_SHORTCUT_KEYS = ["Space","Plus","ArrowLeft","ArrowRight","Arr
 export const PLAYBACK_SPEED_STEP = 0.25 as const;
 
 export const RESERVED_SHORTCUT_KEYS = ["Escape","?","Tab","Shift+Tab","Enter","Ctrl+=","Ctrl+Plus","Ctrl+-","Ctrl+0"] as const;
+
+export const SUBTITLE_DELAY_STEP_MS = 100 as const;
 
 export const SUBTITLE_SIZE_STEP = 10 as const;
 
@@ -533,6 +541,8 @@ export type KeyboardShortcuts = {
 	historyForward: string[],
 	pinWindow: string[],
 	miniPlayer: string[],
+	subtitlesEarlier: string[],
+	subtitlesLater: string[],
 };
 
 /**  One item of the library list by id: how the custom order is stored, and how an arrangement is sent. */
@@ -879,6 +889,8 @@ export type Video = {
 	lastWatchedAt: string | null,
 	createdAt: string | null,
 	updatedAt: string | null,
+	/**  How much later than written the subtitles show; negative is earlier. */
+	subtitleDelayMs: number,
 };
 
 /**  A video file on disk, with its library record when it has already been processed. */

@@ -35,7 +35,8 @@ no `CLAUDE.md`.
   juntos, as pastas de cada grupo à parte); o `sort_order` de um fixado é a vaga para onde ele volta ao ser
   desfixado, e só muda quando ele troca de lista (`db/layout.rs`: `read` lista os fixados primeiro; `write` numera os
   fixados na ordem pedida e dá aos outros as vagas que não são de fixados, `folder_order::with_return_slots`).
-  `watch_progress_seconds` guarda segundos fracionários.
+  A `12` adiciona `videos.subtitle_delay_ms` (atraso das legendas do vídeo, `0` em bancos antigos; negativo é mais
+  cedo). `watch_progress_seconds` guarda segundos fracionários.
 - Vídeos cujo arquivo sumiu não são apagados: recebem `missing_since` (`db/presence.rs`) e somem da home, da busca, das
   estatísticas e das contagens por pasta (o histórico continua mostrando). Voltam com todos os dados se o arquivo
   reaparecer; os com mais de 30 dias são apagados ao iniciar, só abaixo de pastas acessíveis, e Settings → Maintenance
@@ -64,6 +65,7 @@ no `CLAUDE.md`.
   data de adição. `pin_order` (opcional, desde a 2.7) vai em cada pasta e grupo: exports antigos importam sem nada
   fixado, um valor que não é inteiro importa como não fixado, e o import renumera os fixados de cada lista (empates
   pelo `sort_order`); a pasta de um grupo descartado fica sem grupo e continua fixada, entre os fixados da lista.
+  `subtitle_delay_ms` (opcional, desde a 2.10) vai em cada vídeo: ausente ou fora de ±60 s, importa como 0.
 - O import descarta (com log) o que o app recusaria, em vez de falhar inteiro: em `settings`, cada campo ausente
   (`watchFolders` só existe desde a 2.3) ou inválido importa o padrão; `view_mode` desconhecido; tags com nome em
   branco (os nomes são normalizados como no app, sem o limite de tamanho, e tags que viram o mesmo nome se fundem); vídeos com id ou caminho

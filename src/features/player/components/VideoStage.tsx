@@ -13,9 +13,11 @@ import { usePlayback } from "../hooks/usePlayback";
 import { usePlayerShortcuts } from "../hooks/usePlayerShortcuts";
 import { useProgressSaver } from "../hooks/useProgressSaver";
 import { useAutoHide, useFlash, useFullscreen } from "../hooks/useStageUi";
+import { useSubtitleDelay } from "../hooks/useSubtitleDelay";
 import type { SubtitlesState } from "../hooks/useSubtitles";
 import { resumePosition } from "../lib/progress";
 import type { PlayerCommand } from "../lib/shortcuts";
+import { formatSubtitleDelay } from "../lib/subtitleDelay";
 import { audioFormatsOf } from "../lib/tracks";
 import { useMediaTracks } from "../queries";
 import { playerPreferences, usePlayerStore } from "../store";
@@ -60,6 +62,7 @@ export function VideoStage({ path, video, subtitles, onEnded, onClose }: VideoSt
         }))
     );
     const saver = useProgressSaver(video);
+    const subtitleDelay = useSubtitleDelay(video);
     const tools = useMediaTools();
     const subtitleStyle = useSubtitleStyle();
     const setThumbnail = useSetVideoThumbnail();
@@ -152,6 +155,11 @@ export function VideoStage({ path, video, subtitles, onEnded, onClose }: VideoSt
                 }
                 playerPreferences.toggleSubtitles();
                 return show(usePlayerStore.getState().subtitlesEnabled ? "Subtitles on" : "Subtitles off");
+            case "subtitleDelay":
+                if (!subtitles.available) {
+                    return show("No subtitles for this video");
+                }
+                return show(`Subtitle delay ${formatSubtitleDelay(subtitleDelay.change(command.by))}`);
             case "fullscreen":
                 if (miniPlayer.mini) {
                     // Over a window still in the mini player, full screen would leave both half applied.
@@ -183,7 +191,9 @@ export function VideoStage({ path, video, subtitles, onEnded, onClose }: VideoSt
     };
     usePlayerShortcuts(runCommand);
 
-    const subtitle = subtitlesEnabled ? cueTextAt(subtitles.cues, playback.currentTime) : "";
+    const subtitle = subtitlesEnabled
+        ? cueTextAt(subtitles.cues, playback.currentTime - subtitleDelay.delayMs / 1000)
+        : "";
 
     return (
         // biome-ignore lint/a11y/noStaticElementInteractions: pointer movement only reveals the controls.
@@ -261,6 +271,7 @@ export function VideoStage({ path, video, subtitles, onEnded, onClose }: VideoSt
                     playback={playback}
                     path={path}
                     subtitles={subtitles}
+                    subtitleDelay={subtitleDelay}
                     audio={audio}
                     isFullscreen={fullscreen.isFullscreen}
                     onToggleFullscreen={fullscreen.toggle}

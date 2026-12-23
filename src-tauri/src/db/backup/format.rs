@@ -136,6 +136,9 @@ pub struct VideoRecord {
     pub created_at: Option<String>,
     #[serde(default)]
     pub updated_at: Option<String>,
+    /// Added in 2.10. Older exports, and values the app would refuse, import with no delay.
+    #[serde(default, deserialize_with = "known_or_none")]
+    pub subtitle_delay_ms: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

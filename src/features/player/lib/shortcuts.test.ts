@@ -32,6 +32,8 @@ describe("commandForKey", () => {
         ["t", { type: "theater" }],
         ["m", { type: "mute" }],
         ["c", { type: "subtitles" }],
+        ["g", { type: "subtitleDelay", by: -100 }],
+        ["h", { type: "subtitleDelay", by: 100 }],
         ["Escape", { type: "close" }],
     ])("maps %j", (key, command) => {
         expect(press(key)).toEqual(command);

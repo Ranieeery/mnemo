@@ -35,6 +35,8 @@ pub struct Video {
     pub last_watched_at: Option<String>,
     pub created_at: Option<String>,
     pub updated_at: Option<String>,
+    /// How much later than written the subtitles show; negative is earlier.
+    pub subtitle_delay_ms: i64,
 }
 
 /// A video file on disk, with its library record when it has already been processed.

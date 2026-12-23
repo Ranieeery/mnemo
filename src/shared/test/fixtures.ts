@@ -15,6 +15,7 @@ export function videoFixture(overrides: Partial<Video> = {}): Video {
         lastWatchedAt: null,
         createdAt: "2025-01-01 10:00:00",
         updatedAt: "2025-01-01 10:00:00",
+        subtitleDelayMs: 0,
         ...overrides,
     };
 }

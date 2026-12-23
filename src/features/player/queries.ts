@@ -52,6 +52,22 @@ export function useEmbeddedSubtitleCues(path: string, index: number | null) {
     });
 }
 
+/** Puts a changed video in every cached view. */
+function showUpdated(queryClient: QueryClient, updated: Video) {
+    queryClient.setQueriesData({ queryKey: queryKeys.library }, (data: unknown) =>
+        data === undefined ? data : replaceVideo(data, updated)
+    );
+}
+
+/** Keeps a video's subtitle delay. A plain function because the last save can happen while the player unmounts. */
+export async function saveSubtitleDelay(queryClient: QueryClient, videoId: number, delayMs: number): Promise<void> {
+    try {
+        showUpdated(queryClient, await call(commands.setSubtitleDelay(videoId, delayMs)));
+    } catch (error) {
+        toast({ title: "Could not save the subtitle delay", description: errorMessage(error), tone: "danger" });
+    }
+}
+
 /**
  * Persists the playback position and puts the updated video in every cached view. A plain function (not a mutation
  * hook) because the last save happens while the player unmounts.
@@ -63,9 +79,7 @@ export async function saveProgress(
     finished: boolean
 ): Promise<Video> {
     const updated = await call(commands.saveProgress(video.id, positionSeconds, finished));
-    queryClient.setQueriesData({ queryKey: queryKeys.library }, (data: unknown) =>
-        data === undefined ? data : replaceVideo(data, updated)
-    );
+    showUpdated(queryClient, updated);
     if (updated.isWatched !== video.isWatched) {
         // Becoming watched moves the video between home sections and changes folder progress.
         await queryClient.invalidateQueries({ queryKey: queryKeys.library });

@@ -16,6 +16,7 @@ use crate::domain::folder_view::FolderViewMode;
 use crate::domain::media::display_name;
 use crate::domain::models::ImportSummary;
 use crate::domain::paths::is_within;
+use crate::domain::player::validate_subtitle_delay;
 use crate::domain::tags::clean_tag_name;
 use crate::error::AppResult;
 
@@ -185,9 +186,9 @@ fn import_videos(connection: &Connection, videos: &[VideoRecord]) -> AppResult<H
     for video in videos {
         let inserted = connection.execute(
             "INSERT INTO videos (id, file_path, title, description, duration_seconds, thumbnail_path, is_watched,
-                                 watch_progress_seconds, last_watched_at, created_at, updated_at)
+                                 watch_progress_seconds, last_watched_at, created_at, updated_at, subtitle_delay_ms)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, COALESCE(?10, CURRENT_TIMESTAMP),
-                     COALESCE(?11, CURRENT_TIMESTAMP))
+                     COALESCE(?11, CURRENT_TIMESTAMP), ?12)
              ON CONFLICT DO NOTHING",
             params![
                 video.id,
@@ -204,7 +205,11 @@ fn import_videos(connection: &Connection, videos: &[VideoRecord]) -> AppResult<H
                     .max(0.0),
                 video.last_watched_at,
                 video.created_at,
-                video.updated_at
+                video.updated_at,
+                video
+                    .subtitle_delay_ms
+                    .and_then(|delay| validate_subtitle_delay(delay).ok())
+                    .unwrap_or(0)
             ],
         )?;
         if inserted == 1 {

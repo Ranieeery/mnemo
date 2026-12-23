@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ExternalLink, Palette, Subtitles } from "lucide-react";
+import { ExternalLink, Palette, RotateCcw, StepBack, StepForward, Subtitles } from "lucide-react";
+import { SUBTITLE_DELAY_STEP_MS } from "../../../shared/ipc/bindings";
 import { useKeyboardShortcuts } from "../../../shared/ipc/queries";
 import { cx } from "../../../shared/lib/cx";
 import { shortcutHint } from "../../../shared/lib/keyboard";
@@ -16,17 +17,20 @@ import {
     Spinner,
 } from "../../../shared/ui";
 import { openInDefaultPlayer } from "../../../shared/video";
+import type { SubtitleDelay } from "../hooks/useSubtitleDelay";
 import type { SubtitlesState } from "../hooks/useSubtitles";
+import { formatSubtitleDelay } from "../lib/subtitleDelay";
 import { sourceFromKey, sourceKey, subtitleTrackLabel } from "../lib/tracks";
 
 type SubtitlesMenuProps = {
     path: string;
     subtitles: SubtitlesState;
+    delay: SubtitleDelay;
     enabled: boolean;
 };
 
-/** Chooses the subtitles shown: off, the file next to the video, or a track inside it. */
-export function SubtitlesMenu({ path, subtitles, enabled }: SubtitlesMenuProps) {
+/** Chooses the subtitles shown (off, the file next to the video, or a track inside it) and moves them in time. */
+export function SubtitlesMenu({ path, subtitles, delay, enabled }: SubtitlesMenuProps) {
     const { tracks, tracksStatus, hasFile, active, extracting, available } = subtitles;
     const hasImageTracks = tracks?.some((track) => !track.isText) ?? false;
     const shortcuts = useKeyboardShortcuts();
@@ -37,6 +41,11 @@ export function SubtitlesMenu({ path, subtitles, enabled }: SubtitlesMenuProps) 
     }
 
     const shown = enabled && active !== null;
+    // The menu stays open, to move the subtitles until they match.
+    const move = (event: Event, byMs: number) => {
+        event.preventDefault();
+        delay.change(byMs);
+    };
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -83,6 +92,35 @@ export function SubtitlesMenu({ path, subtitles, enabled }: SubtitlesMenuProps) 
                 )}
                 {tracksStatus === "error" && (
                     <DropdownMenuItem disabled>Could not read the subtitles inside the file</DropdownMenuItem>
+                )}
+                {available && (
+                    <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel>
+                            <span aria-live="polite">Delay: {formatSubtitleDelay(delay.delayMs)}</span>
+                        </DropdownMenuLabel>
+                        <DropdownMenuItem
+                            icon={<StepBack />}
+                            shortcut={shortcutHint(shortcuts.subtitlesEarlier)}
+                            onSelect={(event) => move(event, -SUBTITLE_DELAY_STEP_MS)}
+                        >
+                            Show earlier
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            icon={<StepForward />}
+                            shortcut={shortcutHint(shortcuts.subtitlesLater)}
+                            onSelect={(event) => move(event, SUBTITLE_DELAY_STEP_MS)}
+                        >
+                            Show later
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            icon={<RotateCcw />}
+                            disabled={delay.delayMs === 0}
+                            onSelect={() => delay.reset()}
+                        >
+                            Reset delay
+                        </DropdownMenuItem>
+                    </>
                 )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem

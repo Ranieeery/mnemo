@@ -44,7 +44,8 @@ pub fn list_page(connection: &Connection, cursor: Option<&HistoryCursor>, limit:
     let count = limit + 1;
     let oldest_day = oldest_day_of_page(connection, until, until_id, count)?;
     let sql = format!(
-        "SELECT {COLUMNS}, e.day, strftime('%Y-%m-%dT%H:%M:%SZ', e.watched_at), e.watched_at
+        "SELECT {COLUMNS}, e.day AS day, strftime('%Y-%m-%dT%H:%M:%SZ', e.watched_at) AS shown_at,
+                e.watched_at AS exact_at
          FROM ({entries}) e JOIN videos v ON v.id = e.video_id
          WHERE {VISIBLE}
          ORDER BY e.watched_at DESC, e.video_id DESC
@@ -65,10 +66,10 @@ pub fn list_page(connection: &Connection, cursor: Option<&HistoryCursor>, limit:
             |row| {
                 let entry = HistoryEntry {
                     video: map_row(row)?,
-                    day: row.get(11)?,
-                    watched_at: row.get(12)?,
+                    day: row.get("day")?,
+                    watched_at: row.get("shown_at")?,
                 };
-                Ok((entry, row.get::<_, String>(13)?))
+                Ok((entry, row.get::<_, String>("exact_at")?))
             },
         )?
         .collect::<Result<Vec<_>, _>>()?;

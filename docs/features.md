@@ -290,6 +290,11 @@ teclado e mouse (ver `CLAUDE.md`).
   ignorados: letreiros aparecem só como texto, junto do diálogo e sem repetir cópias simultâneas do mesmo texto
   (camadas de contorno e preenchimento); desenhos vetoriais (`\p1`) e as linhas geradas por karaokê (efeito `fx`,
   uma por sílaba) ficam de fora (`shared/lib/subtitles/ass.ts`).
+- Atraso das legendas (`hooks/useSubtitleDelay`): `G` e `H` mostram as legendas 0,1 s mais cedo ou mais tarde, e o menu
+  de legendas tem "Show earlier", "Show later" (o menu fica aberto) e "Reset delay", com o valor atual ("Delay:
+  +0.3 s"). Vai até 60 s para cada lado (`domain/player.rs`), vale para qualquer legenda do vídeo (arquivo ou faixa) e
+  fica guardado com o vídeo, salvo 400 ms após a última mudança e ao fechar. Num vídeo ainda não processado, dura só
+  enquanto ele toca.
 - Playlist (`PlaylistPanel`, landmark "Playlist") e diálogo "Up next" com contagem regressiva de 5s ao terminar, na
   mesma ordem; o diálogo e o cartão do mini player mostram a thumbnail do próximo vídeo (com a duração) ao lado do
   título, que continua sendo a descrição acessível (a imagem é decorativa). O painel mostra a playlist inteira: o nome da pasta e "5 of 12" no topo, os anteriores (assistidos com
@@ -309,7 +314,7 @@ teclado e mouse (ver `CLAUDE.md`).
 - Retomada do ponto onde parou.
 - Atalhos padrão (configuráveis, ver "Atalhos de teclado"): `Espaço`/`K` play/pause · `J`/`L` ±10s · `←`/`→` ±5s ·
   `↑`/`↓` volume ±5% · `[`/`]` velocidade ±0.25× · `Backspace` volta para 1× · `F` tela cheia · `T` modo teatro ·
-  `M` mudo · `C` legendas · `I` mini player. `Esc` (fixo) sai um nível por vez: um diálogo, menu ou o cartão "Up
+  `M` mudo · `C` legendas · `G`/`H` legendas 0,1 s mais cedo/mais tarde · `I` mini player. `Esc` (fixo) sai um nível por vez: um diálogo, menu ou o cartão "Up
   next" ficam com ele; senão sai da tela cheia, depois do mini player, e só então fecha o player.
 - Mini player (botão `PictureInPicture2` nos controles ou `I`; não é o PiP do navegador nem uma segunda janela): a
   própria janela encolhe para o vídeo, sempre no topo, no canto inferior direito da área de trabalho do monitor onde

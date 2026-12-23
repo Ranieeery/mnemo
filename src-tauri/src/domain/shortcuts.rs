@@ -84,6 +84,8 @@ pub struct KeyboardShortcuts {
     pub history_forward: Vec<String>,
     pub pin_window: Vec<String>,
     pub mini_player: Vec<String>,
+    pub subtitles_earlier: Vec<String>,
+    pub subtitles_later: Vec<String>,
 }
 
 fn keys(list: &[&str]) -> Vec<String> {
@@ -111,6 +113,8 @@ impl Default for KeyboardShortcuts {
             history_forward: keys(&["Alt+ArrowRight"]),
             pin_window: Vec::new(),
             mini_player: keys(&["I"]),
+            subtitles_earlier: keys(&["G"]),
+            subtitles_later: keys(&["H"]),
         }
     }
 }
@@ -118,7 +122,7 @@ impl Default for KeyboardShortcuts {
 impl KeyboardShortcuts {
     /// Every action with its keys, in a fixed order. When stored keys clash, the earlier action keeps them, so actions
     /// added later go last: a key a user already gave to another action stays there.
-    pub fn actions(&self) -> [(&'static str, &Vec<String>); 18] {
+    pub fn actions(&self) -> [(&'static str, &Vec<String>); 20] {
         [
             ("playPause", &self.play_pause),
             ("seekBack10", &self.seek_back_10),
@@ -138,10 +142,12 @@ impl KeyboardShortcuts {
             ("historyForward", &self.history_forward),
             ("pinWindow", &self.pin_window),
             ("miniPlayer", &self.mini_player),
+            ("subtitlesEarlier", &self.subtitles_earlier),
+            ("subtitlesLater", &self.subtitles_later),
         ]
     }
 
-    fn actions_mut(&mut self) -> [&mut Vec<String>; 18] {
+    fn actions_mut(&mut self) -> [&mut Vec<String>; 20] {
         [
             &mut self.play_pause,
             &mut self.seek_back_10,
@@ -161,6 +167,8 @@ impl KeyboardShortcuts {
             &mut self.history_forward,
             &mut self.pin_window,
             &mut self.mini_player,
+            &mut self.subtitles_earlier,
+            &mut self.subtitles_later,
         ]
     }
 }

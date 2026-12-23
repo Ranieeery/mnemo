@@ -12,7 +12,7 @@ use crate::domain::search::SearchQuery;
 use crate::error::{AppError, AppResult};
 
 pub(super) const COLUMNS: &str = "v.id, v.file_path, v.title, v.description, v.duration_seconds, v.thumbnail_path, v.is_watched, \
-                       v.watch_progress_seconds, v.last_watched_at, v.created_at, v.updated_at";
+                       v.watch_progress_seconds, v.last_watched_at, v.created_at, v.updated_at, v.subtitle_delay_ms";
 
 pub(super) fn map_row(row: &Row) -> rusqlite::Result<Video> {
     Ok(Video {
@@ -27,6 +27,7 @@ pub(super) fn map_row(row: &Row) -> rusqlite::Result<Video> {
         last_watched_at: row.get(8)?,
         created_at: row.get(9)?,
         updated_at: row.get(10)?,
+        subtitle_delay_ms: row.get(11)?,
     })
 }
 
@@ -358,6 +359,17 @@ pub fn update_details(connection: &Connection, id: i64, title: &str, description
     let changed = connection.execute(
         "UPDATE videos SET title = ?2, description = ?3, updated_at = CURRENT_TIMESTAMP WHERE id = ?1",
         params![id, title, description],
+    )?;
+    if changed == 0 {
+        return Err(AppError::NotFound(format!("video {id}")));
+    }
+    get(connection, id)
+}
+
+pub fn set_subtitle_delay(connection: &Connection, id: i64, delay_ms: i64) -> AppResult<Video> {
+    let changed = connection.execute(
+        "UPDATE videos SET subtitle_delay_ms = ?2, updated_at = CURRENT_TIMESTAMP WHERE id = ?1",
+        params![id, delay_ms],
     )?;
     if changed == 0 {
         return Err(AppError::NotFound(format!("video {id}")));

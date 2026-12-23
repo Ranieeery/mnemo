@@ -20,7 +20,8 @@ use crate::domain::layout::{DEFAULT_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH, MIN_SIDEBA
 use crate::domain::models::PlayerPreferences;
 use crate::domain::playable_copy::{MAX_PLAYABLE_COPY_LIMIT_GB, MIN_PLAYABLE_COPY_LIMIT_GB, PlayableCopySettings};
 use crate::domain::player::{
-    MAX_PLAYBACK_SPEED, MAX_UP_NEXT_WIDTH, MIN_PLAYBACK_SPEED, MIN_UP_NEXT_WIDTH, PLAYBACK_SPEED_STEP,
+    MAX_PLAYBACK_SPEED, MAX_SUBTITLE_DELAY_MS, MAX_UP_NEXT_WIDTH, MIN_PLAYBACK_SPEED, MIN_UP_NEXT_WIDTH,
+    PLAYBACK_SPEED_STEP, SUBTITLE_DELAY_STEP_MS,
 };
 use crate::domain::shortcuts::{KeyboardShortcuts, MAX_KEYS_PER_SHORTCUT, NAMED_SHORTCUT_KEYS, RESERVED_SHORTCUT_KEYS};
 use crate::domain::subtitle_style::{
@@ -73,6 +74,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             library::get_home,
             videos::get_video,
             videos::update_video_details,
+            videos::set_subtitle_delay,
             videos::set_watched,
             videos::save_progress,
             videos::set_folder_watched,
@@ -149,6 +151,8 @@ pub fn builder() -> Builder<tauri::Wry> {
         .constant("MIN_PLAYBACK_SPEED", MIN_PLAYBACK_SPEED)
         .constant("MAX_PLAYBACK_SPEED", MAX_PLAYBACK_SPEED)
         .constant("PLAYBACK_SPEED_STEP", PLAYBACK_SPEED_STEP)
+        .constant("MAX_SUBTITLE_DELAY_MS", MAX_SUBTITLE_DELAY_MS)
+        .constant("SUBTITLE_DELAY_STEP_MS", SUBTITLE_DELAY_STEP_MS)
         .constant("MIN_UP_NEXT_WIDTH", MIN_UP_NEXT_WIDTH)
         .constant("MAX_UP_NEXT_WIDTH", MAX_UP_NEXT_WIDTH)
         .constant("DEFAULT_PLAYER_PREFERENCES", PlayerPreferences::default())

@@ -32,6 +32,7 @@ import {
 import { PinWindowButton } from "../../../shared/window";
 import type { AudioTracksState } from "../hooks/useAudioTracks";
 import type { PlaybackState } from "../hooks/usePlayback";
+import type { SubtitleDelay } from "../hooks/useSubtitleDelay";
 import type { SubtitlesState } from "../hooks/useSubtitles";
 import { playerPreferences, SPEEDS, usePlayerStore } from "../store";
 import { AudioTrackMenu } from "./AudioTrackMenu";
@@ -47,6 +48,7 @@ type PlayerControlsProps = {
     /** The video file, for handing it to the default player. */
     path: string;
     subtitles: SubtitlesState;
+    subtitleDelay: SubtitleDelay;
     audio: AudioTracksState;
     isFullscreen: boolean;
     onToggleFullscreen: () => void;
@@ -73,6 +75,7 @@ export function PlayerControls({
     playback,
     path,
     subtitles,
+    subtitleDelay,
     audio,
     isFullscreen,
     onToggleFullscreen,
@@ -160,7 +163,7 @@ export function PlayerControls({
 
                 <div className="ml-auto flex items-center gap-1 @max-[48rem]:basis-full @max-[48rem]:justify-end">
                     <AudioTrackMenu path={path} audio={audio} />
-                    <SubtitlesMenu path={path} subtitles={subtitles} enabled={subtitlesEnabled} />
+                    <SubtitlesMenu path={path} subtitles={subtitles} delay={subtitleDelay} enabled={subtitlesEnabled} />
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button

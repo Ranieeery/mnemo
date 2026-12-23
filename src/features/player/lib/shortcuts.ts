@@ -1,4 +1,4 @@
-import { type KeyboardShortcuts, PLAYBACK_SPEED_STEP } from "../../../shared/ipc/bindings";
+import { type KeyboardShortcuts, PLAYBACK_SPEED_STEP, SUBTITLE_DELAY_STEP_MS } from "../../../shared/ipc/bindings";
 import { comboFromEvent, type ShortcutKeys } from "../../../shared/lib/keyboard";
 
 /** What a key does in the player. */
@@ -12,6 +12,7 @@ export type PlayerCommand =
     | { type: "theater" }
     | { type: "mute" }
     | { type: "subtitles" }
+    | { type: "subtitleDelay"; by: number }
     | { type: "miniPlayer" }
     | { type: "close" };
 
@@ -37,6 +38,8 @@ const commandByAction = {
     theater: { type: "theater" },
     subtitles: { type: "subtitles" },
     miniPlayer: { type: "miniPlayer" },
+    subtitlesEarlier: { type: "subtitleDelay", by: -SUBTITLE_DELAY_STEP_MS },
+    subtitlesLater: { type: "subtitleDelay", by: SUBTITLE_DELAY_STEP_MS },
 } satisfies Partial<Record<keyof KeyboardShortcuts, PlayerCommand>>;
 
 type KeyLike = Parameters<typeof comboFromEvent>[0];

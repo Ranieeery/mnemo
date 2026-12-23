@@ -32,6 +32,8 @@ export const SHORTCUT_GROUPS: { title: string; actions: { action: ShortcutAction
             { action: "fullscreen", label: "Full screen" },
             { action: "theater", label: "Theater mode" },
             { action: "subtitles", label: "Subtitles" },
+            { action: "subtitlesEarlier", label: "Subtitles earlier" },
+            { action: "subtitlesLater", label: "Subtitles later" },
         ],
     },
     {
@@ -89,6 +91,8 @@ export function copyShortcuts(shortcuts: ShortcutKeys): KeyboardShortcuts {
         historyForward: [...shortcuts.historyForward],
         pinWindow: [...shortcuts.pinWindow],
         miniPlayer: [...shortcuts.miniPlayer],
+        subtitlesEarlier: [...shortcuts.subtitlesEarlier],
+        subtitlesLater: [...shortcuts.subtitlesLater],
     };
 }
 

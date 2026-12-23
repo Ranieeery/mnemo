@@ -64,8 +64,9 @@ thumbnails, tags and watch progress in a local SQLite database.
 - **Built-in player:** resumes where you stopped, subtitles from a file next to the video (`.srt`, `.vtt`, `.sub`,
   `.ass`) or embedded in it (text tracks of MKV and MP4), switching between audio tracks where the system's webview
   can play them, speeds from 0.25× to 2×, the folder's playlist beside the video (or under it in a narrow window), a
-  countdown to the next video, the description and tags under it, plus keyboard and mouse shortcuts. Volume, speed,
-  subtitles and theater mode are remembered between sessions.
+  countdown to the next video, the description and tags under it, plus keyboard and mouse shortcuts. Subtitles out of
+  sync can be moved earlier or later, and each video keeps its delay. Volume, speed, subtitles and theater mode are
+  remembered between sessions.
 - **Mini player:** shrink the window to a small video that stays on top of other apps in a corner of the screen, with
   just the essential controls; subtitles, the countdown to the next video and every shortcut keep working, and
   expanding it puts the window back exactly as it was.
@@ -132,6 +133,7 @@ key until you give it one.
 | `T` | Theater mode |
 | `M` | Mute |
 | `C` | Subtitles on or off |
+| `G` / `H` | Subtitles 0.1 s earlier / later |
 | `I` | Mini player on or off |
 | `Esc` | Leave full screen or the mini player, or close the player |
 

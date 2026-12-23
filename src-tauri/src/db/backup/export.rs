@@ -77,7 +77,7 @@ pub fn export(connection: &Connection) -> AppResult<LibraryFile> {
         videos: select_all(
             connection,
             "SELECT id, file_path, title, description, duration_seconds, thumbnail_path, is_watched,
-                    watch_progress_seconds, last_watched_at, created_at, updated_at
+                    watch_progress_seconds, last_watched_at, created_at, updated_at, subtitle_delay_ms
              FROM videos ORDER BY id",
             |row| {
                 Ok(VideoRecord {
@@ -92,6 +92,7 @@ pub fn export(connection: &Connection) -> AppResult<LibraryFile> {
                     last_watched_at: row.get(8)?,
                     created_at: row.get(9)?,
                     updated_at: row.get(10)?,
+                    subtitle_delay_ms: row.get(11)?,
                 })
             },
         )?,

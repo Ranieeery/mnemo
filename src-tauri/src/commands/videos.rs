@@ -22,6 +22,13 @@ pub async fn update_video_details(
     videos::update_details(&state.db, id, title, description).await
 }
 
+/// Stores how much later the subtitles of a video show, in milliseconds (negative: earlier).
+#[tauri::command]
+#[specta::specta]
+pub async fn set_subtitle_delay(state: State<'_, AppState>, id: i64, delay_ms: i64) -> AppResult<Video> {
+    videos::set_subtitle_delay(&state.db, id, delay_ms).await
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn set_watched(state: State<'_, AppState>, id: i64, watched: bool) -> AppResult<Video> {

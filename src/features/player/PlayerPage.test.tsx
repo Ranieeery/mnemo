@@ -489,6 +489,73 @@ describe("PlayerPage", () => {
         expect(screen.getByText("Hello there")).toBeInTheDocument();
     });
 
+    describe("subtitle delay", () => {
+        const setDelay = ({ delayMs }: Record<string, unknown>) => ({ ...current, subtitleDelayMs: delayMs });
+
+        /** Plays the video at `seconds`; its only cue goes from 0.5 s to 10 s. */
+        async function at(seconds: number) {
+            const element = await videoElement();
+            act(() => loadMetadata(element, 1500));
+            act(() => {
+                element.currentTime = seconds;
+            });
+        }
+
+        it("moves the subtitles with G and H and saves a burst of presses once", async () => {
+            const { user, calls } = renderPlayer({ subtitle: true, commands: { set_subtitle_delay: setDelay } });
+            await at(1);
+            expect(await screen.findByText("Hello there")).toBeInTheDocument();
+
+            await user.keyboard("hhhhhh");
+            expect(screen.queryByText("Hello there")).not.toBeInTheDocument();
+            expect(screen.getByRole("status")).toHaveTextContent("Subtitle delay +0.6 s");
+            await user.keyboard("g");
+            expect(screen.getByText("Hello there")).toBeInTheDocument();
+
+            await waitFor(() =>
+                expect(callsOf(calls, "set_subtitle_delay")).toEqual([{ id: current.id, delayMs: 500 }])
+            );
+        });
+
+        it("starts with the video's saved delay and resets it from the menu, which stays open to adjust", async () => {
+            const { user, calls } = renderPlayer({
+                video: { ...current, subtitleDelayMs: 5000 },
+                subtitle: true,
+                commands: { set_subtitle_delay: setDelay },
+            });
+            await at(3);
+            await user.click(await screen.findByRole("button", { name: "Subtitles" }));
+            expect(await screen.findByText("Delay: +5 s")).toBeInTheDocument();
+            await user.click(screen.getByRole("menuitem", { name: /Show earlier/ }));
+            await user.click(screen.getByRole("menuitem", { name: /Show earlier/ }));
+            expect(screen.getByText("Delay: +4.8 s")).toBeInTheDocument();
+            expect(screen.queryByText("Hello there")).not.toBeInTheDocument();
+
+            await user.click(screen.getByRole("menuitem", { name: "Reset delay" }));
+            expect(await screen.findByText("Hello there")).toBeInTheDocument();
+            await waitFor(() =>
+                expect(callsOf(calls, "set_subtitle_delay").at(-1)).toEqual({ id: current.id, delayMs: 0 })
+            );
+        });
+
+        it("saves the last change when the player closes right after it", async () => {
+            const { user, calls } = renderPlayer({ subtitle: true, commands: { set_subtitle_delay: setDelay } });
+            await at(1);
+            await screen.findByText("Hello there");
+            await user.keyboard("g");
+            cleanup();
+            expect(callsOf(calls, "set_subtitle_delay")).toEqual([{ id: current.id, delayMs: -100 }]);
+        });
+
+        it("says there is nothing to move without subtitles", async () => {
+            const { user, calls } = renderPlayer();
+            await at(1);
+            await user.keyboard("h");
+            expect(screen.getByRole("status")).toHaveTextContent("No subtitles for this video");
+            expect(callsOf(calls, "set_subtitle_delay")).toEqual([]);
+        });
+    });
+
     it("saves progress at most every few seconds while playing, and right away on pause", async () => {
         // Regression (B2): the legacy player saved on every time update.
         const { calls } = renderPlayer();

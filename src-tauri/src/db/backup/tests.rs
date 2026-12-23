@@ -295,6 +295,7 @@ fn export_then_import_round_trips_everything() {
     watch::mark_watched(&mut source, 2).unwrap();
     let rewatch = tags::find_or_create(&source, "rewatch").unwrap();
     tags::add_to_video(&source, 2, rewatch.id).unwrap();
+    videos::set_subtitle_delay(&source, 2, -700).unwrap();
     folders::set_view_mode(
         &source,
         "D:\\Videos",
@@ -440,6 +441,8 @@ fn records_the_app_would_refuse_are_left_out() {
     duplicate.watch_progress_seconds = Some(-5.0);
     file.videos.push(duplicate);
     file.videos[1].watch_progress_seconds = Some(-5.0);
+    assert_eq!(file.videos[0].subtitle_delay_ms, None, "exports before 2.10 have none");
+    file.videos[1].subtitle_delay_ms = Some(3_600_000);
     for (id, name) in [(8, " Anime "), (9, "   ")] {
         file.tags.push(super::format::TagRecord {
             id,
@@ -475,6 +478,9 @@ fn records_the_app_would_refuse_are_left_out() {
     assert_eq!((summary.videos, summary.tags), (2, 1));
     assert!(folders::view_modes(&connection).unwrap().is_empty());
     assert_eq!(videos::get(&connection, 2).unwrap().watch_progress_seconds, 0.0);
+    for id in [1, 2] {
+        assert_eq!(videos::get(&connection, id).unwrap().subtitle_delay_ms, 0);
+    }
     // " Anime " is the same tag as "anime": both links point at it, once each.
     assert_eq!(tags::for_video(&connection, 1).unwrap().len(), 1);
     assert_eq!(tags::for_video(&connection, 2).unwrap()[0].name, "anime");

@@ -1,4 +1,4 @@
-//! Limits of the built-in player's preferences.
+//! Limits of the built-in player's preferences and of what it stores for each video.
 
 use crate::error::AppError;
 
@@ -9,6 +9,21 @@ pub const PLAYBACK_SPEED_STEP: f64 = 0.25;
 /// Narrowest and widest the "Up next" column can be dragged, in pixels.
 pub const MIN_UP_NEXT_WIDTH: i64 = 240;
 pub const MAX_UP_NEXT_WIDTH: i64 = 800;
+
+/// How far the subtitles of a video can be moved, either way, and by how much each time.
+pub const MAX_SUBTITLE_DELAY_MS: i64 = 60_000;
+pub const SUBTITLE_DELAY_STEP_MS: i64 = 100;
+
+/// A subtitle delay inside the allowed range.
+pub fn validate_subtitle_delay(delay_ms: i64) -> Result<i64, AppError> {
+    if (-MAX_SUBTITLE_DELAY_MS..=MAX_SUBTITLE_DELAY_MS).contains(&delay_ms) {
+        Ok(delay_ms)
+    } else {
+        Err(AppError::InvalidInput(format!(
+            "subtitles can be moved by at most {MAX_SUBTITLE_DELAY_MS} ms, not {delay_ms}"
+        )))
+    }
+}
 
 /// A volume between silent (0) and full (1).
 pub fn validate_volume(volume: f64) -> Result<f64, AppError> {

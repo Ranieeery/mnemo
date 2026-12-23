@@ -175,6 +175,9 @@ ALTER TABLE library_folders ADD COLUMN pin_order INTEGER;
 ALTER TABLE library_groups ADD COLUMN pin_order INTEGER;
 "#;
 
+/// Version 2.10: how much later (or earlier, when negative) a video's subtitles show, set in the player.
+const SUBTITLE_DELAY: &str = "ALTER TABLE videos ADD COLUMN subtitle_delay_ms INTEGER NOT NULL DEFAULT 0;";
+
 fn migrations() -> Migrations<'static> {
     Migrations::new(vec![
         M::up_with_hook(BASELINE, add_missing_legacy_columns),
@@ -188,6 +191,7 @@ fn migrations() -> Migrations<'static> {
         M::up(LIBRARY_GROUPS),
         M::up(SHARED_LIBRARY_ORDER),
         M::up(PINNED_LIBRARY_ITEMS),
+        M::up(SUBTITLE_DELAY),
     ])
 }
 
@@ -336,7 +340,7 @@ mod tests {
         let mut connection = Connection::open(path).unwrap();
         let before = table_counts(&connection);
         run(&mut connection).unwrap();
-        assert_eq!(user_version(&connection), 11);
+        assert_eq!(user_version(&connection), 12);
         let after = table_counts(&connection);
         assert_eq!(after[0], before[0], "videos");
         assert_eq!(after[1], before[1], "tags");
@@ -360,7 +364,7 @@ mod tests {
     fn creates_the_full_schema_on_an_empty_database() {
         let mut connection = Connection::open_in_memory().unwrap();
         run(&mut connection).unwrap();
-        assert_eq!(user_version(&connection), 11);
+        assert_eq!(user_version(&connection), 12);
         for table in [
             "videos",
             "tags",
@@ -595,7 +599,7 @@ mod tests {
     fn upgrades_the_latest_legacy_schema_without_losing_data() {
         let mut connection = legacy_database(true);
         run(&mut connection).unwrap();
-        assert_eq!(user_version(&connection), 11);
+        assert_eq!(user_version(&connection), 12);
         assert_legacy_data_preserved(&connection);
     }
 
@@ -665,7 +669,7 @@ mod tests {
         let mut connection = legacy_database(true);
         run(&mut connection).unwrap();
         run(&mut connection).unwrap();
-        assert_eq!(user_version(&connection), 11);
+        assert_eq!(user_version(&connection), 12);
         assert_legacy_data_preserved(&connection);
     }
 
