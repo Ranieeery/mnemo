@@ -4,11 +4,11 @@ use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
 
 use super::hidden::VISIBLE;
-use super::like_pattern;
 use crate::domain::media::FileIdentity;
 use crate::domain::models::{FolderStats, Video};
 use crate::domain::natural_order::ReadingKey;
 use crate::domain::paths::FolderBounds;
+use crate::domain::search::SearchQuery;
 use crate::error::{AppError, AppResult};
 
 pub(super) const COLUMNS: &str = "v.id, v.file_path, v.title, v.description, v.duration_seconds, v.thumbnail_path, v.is_watched, \
@@ -329,18 +329,29 @@ pub fn suggestions(connection: &Connection, limit: i64) -> AppResult<Vec<Video>>
     query_videos(connection, &sql, [limit])
 }
 
-/// Library search by title, description or tag name.
-pub fn search(connection: &Connection, query: &str, limit: i64) -> AppResult<Vec<Video>> {
+/// Library search: videos whose title, description and tags, taken together, have every word of the query, by title.
+/// The rows are matched here because SQLite's `LIKE` only ignores the case of ASCII letters, and never accents.
+pub fn search(connection: &Connection, query: &SearchQuery, limit: usize) -> AppResult<Vec<Video>> {
     let sql = format!(
-        "SELECT DISTINCT {COLUMNS} FROM videos v
-         LEFT JOIN video_tags vt ON vt.video_id = v.id
-         LEFT JOIN tags t ON t.id = vt.tag_id
+        "SELECT {COLUMNS},
+                v.title || char(10) || COALESCE(v.description, '') || char(10) || COALESCE(
+                    (SELECT group_concat(t.name, char(10)) FROM video_tags vt JOIN tags t ON t.id = vt.tag_id
+                     WHERE vt.video_id = v.id), '') AS searchable
+         FROM videos v
          WHERE v.missing_since IS NULL AND {VISIBLE}
-           AND (v.title LIKE ?1 ESCAPE '\\' OR v.description LIKE ?1 ESCAPE '\\' OR t.name LIKE ?1 ESCAPE '\\')
-         ORDER BY v.title
-         LIMIT ?2"
+         ORDER BY v.title"
     );
-    query_videos(connection, &sql, params![like_pattern(query.trim()), limit])
+    let mut statement = connection.prepare_cached(&sql)?;
+    let mut rows = statement.query([])?;
+    let mut found = Vec::new();
+    while found.len() < limit
+        && let Some(row) = rows.next()?
+    {
+        if query.matches(&row.get::<_, String>("searchable")?) {
+            found.push(map_row(row)?);
+        }
+    }
+    Ok(found)
 }
 
 pub fn update_details(connection: &Connection, id: i64, title: &str, description: &str) -> AppResult<Video> {
@@ -698,9 +709,44 @@ pub(crate) mod tests {
             .execute("INSERT INTO video_tags (video_id, tag_id) VALUES (?1, 1)", [tagged.id])
             .unwrap();
 
-        assert_eq!(search(&connection, "doc", 10).unwrap().len(), 2);
-        assert_eq!(paths(&search(&connection, "100%", 10).unwrap()), vec!["100% real.mkv"]);
-        assert!(search(&connection, "_", 10).unwrap().is_empty());
+        let found = |query: &str| paths(&search(&connection, &SearchQuery::new(query), 10).unwrap());
+        assert_eq!(found("doc").len(), 2);
+        assert_eq!(found("100%"), vec!["100% real.mkv"]);
+        assert!(found("_").is_empty());
+    }
+
+    #[test]
+    fn search_ignores_accents_and_finds_words_across_title_description_and_tags() {
+        // Regression: `LIKE` compared accented letters exactly ("ação" missed "AÇÃO") and the query as a single piece.
+        let connection = test_support::connection();
+        let video = add_video(&connection, "FILME DE AÇÃO.mkv", 1.0);
+        add_video(&connection, "other.mkv", 1.0);
+        update_details(&connection, video.id, "FILME DE AÇÃO", "Gravado em São Paulo").unwrap();
+        connection
+            .execute("INSERT INTO tags (id, name) VALUES (1, 'clássico'), (2, 'anos 80')", [])
+            .unwrap();
+        connection
+            .execute(
+                "INSERT INTO video_tags (video_id, tag_id) VALUES (?1, 1), (?1, 2)",
+                [video.id],
+            )
+            .unwrap();
+
+        let found = |query: &str| paths(&search(&connection, &SearchQuery::new(query), 10).unwrap());
+        for query in ["ação", "acao", "ação filme", "classico sao acao", "80 clássico"] {
+            assert_eq!(found(query), vec!["FILME DE AÇÃO.mkv"], "{query}");
+        }
+        assert!(found("ação comédia").is_empty());
+    }
+
+    #[test]
+    fn search_stops_at_the_limit_in_title_order() {
+        let connection = test_support::connection();
+        for title in ["ep c", "ep a", "other", "ep b"] {
+            add_video(&connection, title, 1.0);
+        }
+        let found = search(&connection, &SearchQuery::new("ep"), 2).unwrap();
+        assert_eq!(paths(&found), vec!["ep a", "ep b"]);
     }
 
     #[test]

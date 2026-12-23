@@ -56,6 +56,7 @@ explorador de arquivos, com metadados, thumbnails, tags e progresso de reproduç
 | Verificação de atualização | `ureq` 3 (só `rustls`, com `ring` e `webpki-roots`: sem OpenSSL nem `aws-lc`; síncrono, num `spawn_blocking`) e `semver` (já vinha pelo Tauri; `package_info().version` é um `semver::Version`) |
 | Monitoramento de pastas | `notify-debouncer-full` (re-exporta `notify`) e `xxhash-rust` (xxh3, hash estável entre versões do Rust, para reconhecer arquivos renomeados ou movidos) |
 | Bindings IPC | `tauri-specta` 2 RC, versão fixada com `=` (tipos TypeScript e constantes gerados a partir do Rust) |
+| Busca sem acentos | `icu_normalizer` (já vinha pelo Tauri, via `url`): decomposição Unicode em `domain/search.rs` |
 | Plugins Tauri | `dialog` (seleção de pasta e de arquivo de backup). `tauri-plugin-opener` só como crate Rust (abrir no player externo / revelar / abrir a página da release), sem plugin nem permissão no webview |
 | Frontend | React 19 + TypeScript 7 (strict) + Vite 8 |
 | Estilo | Tailwind CSS 4 com tokens via `@theme` (padrões do Tailwind desligados) |
@@ -125,7 +126,7 @@ src-tauri/src/
 │                       # settings, history, backup, hidden, groups, layout)
 └── domain/             # tipos e regras puras: extensões e mídia, limiar, ordem natural, faixas de pasta, modo de
                         # exibição, ordem, nome e cor das pastas da biblioteca, pastas escondidas, realocação, layout
-                        # da janela, player, estilo de legenda, atalhos, zoom, tags, versões de release, cópias
+                        # da janela, player, estilo de legenda, atalhos, zoom, tags, regra de busca, versões de release, cópias
                         # tocáveis, modelos (models/)
 
 src/

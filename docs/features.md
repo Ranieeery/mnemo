@@ -393,7 +393,9 @@ teclado e mouse (ver `CLAUDE.md`).
   outros caracteres de controle viram espaço; no máximo 100 caracteres (`MAX_TAG_NAME_CHARS`) ao criar ou adicionar.
 
 ## Busca
-- Na home: no banco, por título, descrição e tags.
+- Nas duas buscas, a mesma regra (`domain/search.rs`): maiúsculas e acentos são ignorados ("acao" acha "AÇÃO"), e o
+  texto é dividido em palavras, que podem aparecer em qualquer ordem e como parte de outra, mas todas precisam estar lá.
+- Na home: no banco, por título, descrição e tags (as palavras podem estar divididas entre eles).
 - Dentro de uma pasta: nos nomes de arquivo em disco, recursiva, com progresso, incluindo vídeos ainda não processados.
   Mantém a ordem e o filtro da pasta (`sort`, `status`).
 - O texto roda 300 ms depois da última tecla, na tela onde foi digitado: sair dela antes disso descarta a busca.

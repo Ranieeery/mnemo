@@ -237,6 +237,7 @@ mod tests {
     use super::*;
     use crate::db::videos::tests::{add_video, path};
     use crate::db::{tags, test_support, videos};
+    use crate::domain::search::SearchQuery;
 
     fn identity(size: i64) -> FileIdentity {
         FileIdentity {
@@ -267,7 +268,11 @@ mod tests {
 
         mark_missing(&connection, video.id).unwrap();
         assert_eq!(is_missing(&connection, &file).unwrap(), Some(true));
-        assert!(videos::search(&connection, "Ep", 10).unwrap().is_empty());
+        assert!(
+            videos::search(&connection, &SearchQuery::new("Ep"), 10)
+                .unwrap()
+                .is_empty()
+        );
         assert_eq!(
             videos::stats_in_folder(&connection, &path(&["D:", "Show"]))
                 .unwrap()
@@ -279,7 +284,10 @@ mod tests {
 
         restore(&connection, video.id).unwrap();
         assert_eq!(is_missing(&connection, &file).unwrap(), Some(false));
-        assert_eq!(videos::search(&connection, "Ep", 10).unwrap().len(), 1);
+        assert_eq!(
+            videos::search(&connection, &SearchQuery::new("Ep"), 10).unwrap().len(),
+            1
+        );
     }
 
     #[test]

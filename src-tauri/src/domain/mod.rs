@@ -14,6 +14,7 @@ pub mod playable_copy;
 pub mod player;
 pub mod relocation;
 pub mod shortcuts;
+pub mod search;
 pub mod subtitle_style;
 pub mod tags;
 pub mod updates;

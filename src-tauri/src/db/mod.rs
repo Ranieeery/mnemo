@@ -80,20 +80,6 @@ fn configure(connection: &Connection) -> AppResult<()> {
     Ok(())
 }
 
-/// Escapes `%`, `_` and `\` so user input is matched literally by `LIKE ... ESCAPE '\'`.
-pub(crate) fn like_pattern(term: &str) -> String {
-    let mut escaped = String::with_capacity(term.len() + 2);
-    escaped.push('%');
-    for character in term.chars() {
-        if matches!(character, '%' | '_' | '\\') {
-            escaped.push('\\');
-        }
-        escaped.push(character);
-    }
-    escaped.push('%');
-    escaped
-}
-
 #[cfg(test)]
 pub(crate) mod test_support {
     use rusqlite::Connection;
@@ -125,11 +111,6 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(tags, 0);
-    }
-
-    #[test]
-    fn like_pattern_escapes_wildcards() {
-        assert_eq!(like_pattern("50%_off\\"), "%50\\%\\_off\\\\%");
     }
 
     #[tokio::test]

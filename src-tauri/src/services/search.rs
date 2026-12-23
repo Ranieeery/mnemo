@@ -10,6 +10,7 @@ use crate::domain::hidden::HiddenFolders;
 use crate::domain::media::display_name;
 use crate::domain::models::{SearchProgress, Video, VideoEntry};
 use crate::domain::natural_order::natural_cmp;
+use crate::domain::search::SearchQuery;
 use crate::error::{AppError, AppResult};
 use crate::services::library::{ensure_in_library, records_in, video_entry};
 use crate::services::scanner;
@@ -35,18 +36,19 @@ impl SearchGate {
     }
 }
 
-/// Videos whose title, description or tags match `query`, at most `limit` (1 to 500).
+/// Videos whose title, description and tags have every word of `query`, at most `limit` (1 to 500).
 pub async fn search_library(db: &Db, query: String, limit: i64) -> AppResult<Vec<Video>> {
     if !(1..=MAX_SEARCH_RESULTS).contains(&limit) {
         return Err(AppError::InvalidInput(format!(
             "a search returns 1 to {MAX_SEARCH_RESULTS} videos, not {limit}"
         )));
     }
-    if query.trim().is_empty() {
+    let query = SearchQuery::new(&query);
+    if query.is_empty() {
         return Ok(Vec::new());
     }
     let mut results = db
-        .call(move |connection| videos::search(connection, &query, limit))
+        .call(move |connection| videos::search(connection, &query, limit as usize))
         .await?;
     results.sort_by(|a, b| natural_cmp(&a.title, &b.title));
     Ok(results)
@@ -62,8 +64,8 @@ pub async fn search_folder(
     on_progress: impl Fn(SearchProgress) + Send + 'static,
 ) -> AppResult<Vec<VideoEntry>> {
     let ticket = gate.begin();
-    let needle = query.trim().to_lowercase();
-    if needle.is_empty() {
+    let query = SearchQuery::new(&query);
+    if query.is_empty() {
         return Ok(Vec::new());
     }
     let library_check = folder.clone();
@@ -97,7 +99,7 @@ pub async fn search_folder(
 
     let mut matches: Vec<PathBuf> = files
         .into_iter()
-        .filter(|file| display_name(file).to_lowercase().contains(&needle))
+        .filter(|file| query.matches(&display_name(file)))
         .collect();
     scanner::sort_by_path(&mut matches);
 
@@ -155,6 +157,22 @@ mod tests {
         assert_eq!(names, vec!["Ep 10 Finale.mkv", "Ep 2 finale.mp4"]);
         assert!(results[0].video.is_some());
         assert!(results[1].video.is_none());
+    }
+
+    #[tokio::test]
+    async fn file_names_match_without_accents_and_in_any_word_order() {
+        // Regression: "acao" did not find "Ação", and "finale ep" did not find "Ep 10 Finale".
+        let dir = tree(&["Lib/Ação - Ep 10 Finale.mkv", "Lib/other.mkv"]);
+        let root = dir.path().join("Lib").to_string_lossy().into_owned();
+        let db = Db::open_in_memory().unwrap();
+        library::add_folder(&db, root.clone()).await.unwrap();
+
+        let gate = SearchGate::default();
+        let results = search_folder(&db, &gate, root, "finale acao".into(), |_| {})
+            .await
+            .unwrap();
+        let names: Vec<_> = results.iter().map(|entry| entry.name.as_str()).collect();
+        assert_eq!(names, vec!["Ação - Ep 10 Finale.mkv"]);
     }
 
     #[tokio::test]

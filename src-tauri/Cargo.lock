@@ -2222,6 +2222,7 @@ dependencies = [
 name = "mnemo"
 version = "2.9.0"
 dependencies = [
+ "icu_normalizer",
  "notify-debouncer-full",
  "rusqlite",
  "rusqlite_migration",

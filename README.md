@@ -78,7 +78,7 @@ thumbnails, tags and watch progress in a local SQLite database.
 - **History:** the videos you watched, by day, and your watched time per day or week.
 - **Tags:** tag videos individually or a whole folder at once, search by tag, and clean up tags in Settings.
 - **Search:** search the library by title, description and tag, or search file names on disk inside a folder,
-  including videos not read yet.
+  including videos not read yet. Accents, letter case and word order don't matter.
 - **Background processing:** durations and thumbnails are read with ffmpeg in the background, several files at a
   time, with progress, details per folder and a cancel button.
 - **Follows your folders:** new videos show up on their own. Renamed or moved videos keep their progress, tags and
