@@ -39,6 +39,11 @@ describe("commandForKey", () => {
         expect(press(key)).toEqual(command);
     });
 
+    it("jumps between chapters with Shift and the arrows", () => {
+        expect(press("ArrowRight", { shiftKey: true })).toEqual({ type: "chapter", direction: 1 });
+        expect(press("ArrowLeft", { shiftKey: true })).toEqual({ type: "chapter", direction: -1 });
+    });
+
     it("leaves unrelated and modified keys alone", () => {
         expect(press("x")).toBeNull();
         // Alt+arrows belong to the app's history navigation.

@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/shallow";
-import type { AudioTrack, Video } from "../../../shared/ipc/bindings";
+import type { AudioTrack, Chapter, Video } from "../../../shared/ipc/bindings";
 import { useMediaTools, useSubtitleStyle } from "../../../shared/ipc/queries";
 import { cx } from "../../../shared/lib/cx";
 import { formatDuration } from "../../../shared/lib/formatDuration";
@@ -10,17 +10,15 @@ import { useAudioTracks } from "../hooks/useAudioTracks";
 import { useMiniPlayer } from "../hooks/useMiniPlayer";
 import { usePlayableSource } from "../hooks/usePlayableSource";
 import { usePlayback } from "../hooks/usePlayback";
-import { usePlayerShortcuts } from "../hooks/usePlayerShortcuts";
+import { usePlayerCommands } from "../hooks/usePlayerCommands";
 import { useProgressSaver } from "../hooks/useProgressSaver";
 import { useAutoHide, useFlash, useFullscreen } from "../hooks/useStageUi";
 import { useSubtitleDelay } from "../hooks/useSubtitleDelay";
 import type { SubtitlesState } from "../hooks/useSubtitles";
 import { resumePosition } from "../lib/progress";
-import type { PlayerCommand } from "../lib/shortcuts";
-import { formatSubtitleDelay } from "../lib/subtitleDelay";
 import { audioFormatsOf } from "../lib/tracks";
 import { useMediaTracks } from "../queries";
-import { playerPreferences, usePlayerStore } from "../store";
+import { usePlayerStore } from "../store";
 import { MiniPlayerControls } from "./MiniPlayerControls";
 import { NoSoundNotice } from "./NoSoundNotice";
 import { PlayableCopyOverlay } from "./PlayableCopyOverlay";
@@ -41,6 +39,7 @@ export function stageHeight(theater: boolean) {
 }
 
 const NO_AUDIO_TRACKS: readonly AudioTrack[] = [];
+const NO_CHAPTERS: readonly Chapter[] = [];
 
 /** The video with its controls, subtitles and keyboard shortcuts. Remount it (key) for each video. */
 export function VideoStage({ path, video, subtitles, onEnded, onClose }: VideoStageProps) {
@@ -68,6 +67,7 @@ export function VideoStage({ path, video, subtitles, onEnded, onClose }: VideoSt
     const setThumbnail = useSetVideoThumbnail();
     const mediaTracks = useMediaTracks(path);
     const audio = useAudioTracks(videoRef, mediaTracks.data?.audio ?? NO_AUDIO_TRACKS);
+    const chapters = mediaTracks.data?.chapters ?? NO_CHAPTERS;
 
     // A file whose audio the webview cannot decode plays silently, with no error; say so, even with one track.
     const silentFormats =
@@ -128,68 +128,17 @@ export function VideoStage({ path, video, subtitles, onEnded, onClose }: VideoSt
         };
     }, [saver, show]);
 
-    const runCommand = (command: PlayerCommand) => {
-        reveal();
-        switch (command.type) {
-            case "togglePlay":
-                playback.togglePlay();
-                return show(playback.playing ? "Paused" : "Playing");
-            case "seek":
-                playback.seekBy(command.by);
-                return show(command.by > 0 ? `+${command.by}s` : `−${-command.by}s`);
-            case "volume":
-                playerPreferences.changeVolume(command.by);
-                return show(`Volume ${Math.round(usePlayerStore.getState().volume * 100)}%`);
-            case "speed":
-                playerPreferences.changeSpeed(command.by);
-                return show(`${usePlayerStore.getState().speed}×`);
-            case "resetSpeed":
-                playerPreferences.setSpeed(1);
-                return show("1×");
-            case "mute":
-                playerPreferences.toggleMute();
-                return show(usePlayerStore.getState().muted ? "Muted" : "Sound on");
-            case "subtitles":
-                if (!subtitles.available) {
-                    return show("No subtitles for this video");
-                }
-                playerPreferences.toggleSubtitles();
-                return show(usePlayerStore.getState().subtitlesEnabled ? "Subtitles on" : "Subtitles off");
-            case "subtitleDelay":
-                if (!subtitles.available) {
-                    return show("No subtitles for this video");
-                }
-                return show(`Subtitle delay ${formatSubtitleDelay(subtitleDelay.change(command.by))}`);
-            case "fullscreen":
-                if (miniPlayer.mini) {
-                    // Over a window still in the mini player, full screen would leave both half applied.
-                    return void miniPlayer.exit().then((exited) => exited && fullscreen.toggle());
-                }
-                return fullscreen.toggle();
-            case "theater":
-                playerPreferences.toggleTheater();
-                // The mini player shows no page layout: say what it will be once it ends.
-                if (miniPlayer.mini) {
-                    show(usePlayerStore.getState().theater ? "Theater mode on" : "Theater mode off");
-                }
-                return;
-            case "miniPlayer":
-                if (!miniPlayer.available) {
-                    return show("The mini player isn't supported on this system");
-                }
-                return void miniPlayer.toggle();
-            case "close":
-                // Esc steps out one level at a time: full screen, then the mini player, then the player.
-                if (document.fullscreenElement) {
-                    return void document.exitFullscreen();
-                }
-                if (miniPlayer.mini) {
-                    return void miniPlayer.exit();
-                }
-                return onClose();
-        }
-    };
-    usePlayerShortcuts(runCommand);
+    usePlayerCommands({
+        playback,
+        subtitles,
+        subtitleDelay,
+        chapters,
+        fullscreen,
+        miniPlayer,
+        reveal,
+        show,
+        onClose,
+    });
 
     const subtitle = subtitlesEnabled
         ? cueTextAt(subtitles.cues, playback.currentTime - subtitleDelay.delayMs / 1000)
@@ -270,6 +219,7 @@ export function VideoStage({ path, video, subtitles, onEnded, onClose }: VideoSt
                 <PlayerControls
                     playback={playback}
                     path={path}
+                    chapters={chapters}
                     subtitles={subtitles}
                     subtitleDelay={subtitleDelay}
                     audio={audio}

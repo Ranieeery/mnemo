@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
-use crate::domain::models::{AudioTrack, MediaTracks, SubtitleTrack};
+use crate::domain::models::{AudioTrack, Chapter, MediaTracks, SubtitleTrack};
 use crate::domain::playable_copy::{Codec, ContainerStreams};
 use crate::error::{AppError, AppResult};
 
@@ -83,6 +83,20 @@ pub fn parse_container_streams(json: &[u8]) -> AppResult<ContainerStreams> {
 struct TrackOutput {
     #[serde(default)]
     streams: Vec<TrackStream>,
+    #[serde(default)]
+    chapters: Vec<ProbeChapter>,
+}
+
+#[derive(Deserialize)]
+struct ProbeChapter {
+    start_time: Option<String>,
+    #[serde(default)]
+    tags: ChapterTags,
+}
+
+#[derive(Default, Deserialize)]
+struct ChapterTags {
+    title: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -115,13 +129,40 @@ struct Disposition {
 /// Subtitle codecs ffmpeg can turn into WebVTT. Everything else (PGS, VobSub, DVB...) is a picture.
 const TEXT_SUBTITLE_CODECS: &[&str] = &["subrip", "srt", "ass", "ssa", "webvtt", "mov_text", "text", "microdvd"];
 
-/// Lists the audio and subtitle streams from `ffprobe -print_format json -show_streams` output. Indexes count each
-/// kind separately, as ffmpeg's `0:a:N` and `0:s:N` stream specifiers do.
+/// Chapters in time order. Those without a usable start, or repeating one, are left out, and a single chapter is none:
+/// it would be the whole video.
+fn usable_chapters(found: Vec<ProbeChapter>) -> Vec<Chapter> {
+    let mut chapters: Vec<Chapter> = found
+        .into_iter()
+        .filter_map(|chapter| {
+            let start_seconds = chapter.start_time?.parse::<f64>().ok()?;
+            (start_seconds.is_finite() && start_seconds >= 0.0).then(|| Chapter {
+                start_seconds,
+                title: chapter
+                    .tags
+                    .title
+                    .map(|title| title.trim().to_owned())
+                    .filter(|title| !title.is_empty()),
+            })
+        })
+        .collect();
+    chapters.sort_by(|a, b| a.start_seconds.total_cmp(&b.start_seconds));
+    chapters.dedup_by_key(|chapter| chapter.start_seconds);
+    if chapters.len() < 2 {
+        chapters.clear();
+    }
+    chapters
+}
+
+/// Lists the audio and subtitle streams and the chapters from `ffprobe -print_format json -show_streams
+/// -show_chapters` output. Indexes count each kind of stream separately, as ffmpeg's `0:a:N` and `0:s:N` stream
+/// specifiers do.
 pub fn parse_tracks(json: &[u8]) -> AppResult<MediaTracks> {
     let output: TrackOutput = parse_json(json)?;
     let mut tracks = MediaTracks {
         audio: Vec::new(),
         subtitles: Vec::new(),
+        chapters: usable_chapters(output.chapters),
     };
     for stream in output.streams {
         let codec = stream.codec_name.unwrap_or_else(|| "unknown".into());
@@ -243,6 +284,38 @@ mod tests {
                 (2, None, None, false, false, false),
             ]
         );
+    }
+
+    #[test]
+    fn lists_the_chapters_in_time_order() {
+        let json = br#"{ "streams": [], "chapters": [
+            { "id": 2, "start_time": "95.500000", "end_time": "1300.000000", "tags": { "title": " Part A " } },
+            { "id": 1, "start_time": "0.000000", "end_time": "95.500000", "tags": { "title": "Opening" } },
+            { "id": 3, "start_time": "1300.000000", "end_time": "1400.000000", "tags": { "title": " " } },
+            { "id": 4, "start_time": "1300.000000", "end_time": "1300.000000" },
+            { "id": 5, "start_time": "N/A" },
+            { "id": 6, "start_time": "-3.0" }
+        ] }"#;
+        let chapters: Vec<_> = parse_tracks(json)
+            .unwrap()
+            .chapters
+            .into_iter()
+            .map(|chapter| (chapter.start_seconds, chapter.title))
+            .collect();
+        assert_eq!(
+            chapters,
+            [
+                (0.0, Some("Opening".into())),
+                (95.5, Some("Part A".into())),
+                (1300.0, None)
+            ]
+        );
+    }
+
+    #[test]
+    fn a_single_chapter_is_the_whole_video() {
+        let json = br#"{ "chapters": [{ "start_time": "0.000000", "tags": { "title": "Movie" } }] }"#;
+        assert!(parse_tracks(json).unwrap().chapters.is_empty());
     }
 
     #[test]

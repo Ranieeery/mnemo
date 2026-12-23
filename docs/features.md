@@ -290,6 +290,11 @@ teclado e mouse (ver `CLAUDE.md`).
   ignorados: letreiros aparecem só como texto, junto do diálogo e sem repetir cópias simultâneas do mesmo texto
   (camadas de contorno e preenchimento); desenhos vetoriais (`\p1`) e as linhas geradas por karaokê (efeito `fx`,
   uma por sílaba) ficam de fora (`shared/lib/subtitles/ass.ts`).
+- Capítulos do arquivo (lidos pelo ffprobe junto com as faixas, `MediaTracks.chapters`; nada no banco): uma marca na
+  barra de progresso no início de cada um, o nome acima do tempo ao passar o mouse e no valor do slider para leitor de
+  tela, e o menu "Chapters", com o atual marcado. `Shift+←` e `Shift+→` pulam para o anterior e o próximo; voltar
+  depois de 3 s dentro de um capítulo vai para o início dele. Sem título no arquivo, vira "Chapter N". Um capítulo só
+  conta como nenhum, e sem capítulos nada disso aparece. O mini player não mostra marcas, mas as teclas funcionam.
 - Atraso das legendas (`hooks/useSubtitleDelay`): `G` e `H` mostram as legendas 0,1 s mais cedo ou mais tarde, e o menu
   de legendas tem "Show earlier", "Show later" (o menu fica aberto) e "Reset delay", com o valor atual ("Delay:
   +0.3 s"). Vai até 60 s para cada lado (`domain/player.rs`), vale para qualquer legenda do vídeo (arquivo ou faixa) e
@@ -313,9 +318,9 @@ teclado e mouse (ver `CLAUDE.md`).
   como thumbnail, fixar, mini player, teatro e tela cheia.
 - Retomada do ponto onde parou.
 - Atalhos padrão (configuráveis, ver "Atalhos de teclado"): `Espaço`/`K` play/pause · `J`/`L` ±10s · `←`/`→` ±5s ·
-  `↑`/`↓` volume ±5% · `[`/`]` velocidade ±0.25× · `Backspace` volta para 1× · `F` tela cheia · `T` modo teatro ·
-  `M` mudo · `C` legendas · `G`/`H` legendas 0,1 s mais cedo/mais tarde · `I` mini player. `Esc` (fixo) sai um nível por vez: um diálogo, menu ou o cartão "Up
-  next" ficam com ele; senão sai da tela cheia, depois do mini player, e só então fecha o player.
+  `Shift+←`/`Shift+→` capítulo anterior/próximo · `↑`/`↓` volume ±5% · `[`/`]` velocidade ±0.25× · `Backspace` volta
+  para 1× · `F` tela cheia · `T` modo teatro · `M` mudo · `C` legendas · `G`/`H` legendas 0,1 s mais cedo/mais tarde ·
+  `I` mini player. `Esc` (fixo) sai um nível por vez: um diálogo, menu ou o cartão "Up next" ficam com ele; senão sai da tela cheia, depois do mini player, e só então fecha o player.
 - Mini player (botão `PictureInPicture2` nos controles ou `I`; não é o PiP do navegador nem uma segunda janela): a
   própria janela encolhe para o vídeo, sempre no topo, no canto inferior direito da área de trabalho do monitor onde
   ela está, com a barra de título nativa.

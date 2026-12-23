@@ -6,7 +6,7 @@ use crate::domain::models::{MediaTracks, SubtitleFile, SubtitleFormat};
 use crate::error::{AppError, AppResult};
 use crate::services::library::library_file;
 
-/// The audio and subtitle streams of a library video.
+/// The audio and subtitle streams and the chapters of a library video.
 pub async fn list_tracks<T: TrackToolkit>(db: &Db, toolkit: &T, path: String) -> AppResult<MediaTracks> {
     let file = library_file(db, path).await?;
     toolkit.tracks(&file).await
@@ -79,6 +79,7 @@ mod tests {
                     subtitle(1, "hdmv_pgs_subtitle", false),
                     subtitle(2, "ass", true),
                 ],
+                chapters: Vec::new(),
             })
         }
 

@@ -100,7 +100,7 @@ impl MediaToolkit for Ffmpeg {
 /// Operations on the streams inside a video. Separate from [`MediaToolkit`] because the processing pipeline does not
 /// need them; abstracted so they can be tested without ffmpeg.
 pub trait TrackToolkit: Send + Sync {
-    /// Audio and subtitle streams of `video`.
+    /// Audio and subtitle streams of `video`, and its chapters.
     fn tracks(&self, video: &Path) -> impl Future<Output = AppResult<MediaTracks>> + Send;
     /// The subtitle stream `index` (among the subtitle streams), converted to `format` (WebVTT or ASS).
     fn extract_subtitle(
@@ -121,6 +121,7 @@ impl TrackToolkit for Ffmpeg {
                 OsStr::new("-print_format"),
                 OsStr::new("json"),
                 OsStr::new("-show_streams"),
+                OsStr::new("-show_chapters"),
                 video.as_os_str(),
             ],
             PROBE_TIMEOUT,
@@ -341,6 +342,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let srt = dir.path().join("subs.srt");
         std::fs::write(&srt, "1\n00:00:00,500 --> 00:00:02,000\nHello there\n").unwrap();
+        let metadata = dir.path().join("chapters.txt");
+        std::fs::write(
+            &metadata,
+            ";FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=1500\ntitle=Opening\n\
+             [CHAPTER]\nTIMEBASE=1/1000\nSTART=1500\nEND=3000\ntitle=Part A\n",
+        )
+        .unwrap();
         let video = dir.path().join("sample.mkv");
         process::run(
             "ffmpeg",
@@ -355,6 +363,8 @@ mod tests {
                 OsStr::new("sine=duration=3"),
                 OsStr::new("-i"),
                 srt.as_os_str(),
+                OsStr::new("-i"),
+                metadata.as_os_str(),
                 OsStr::new("-map"),
                 OsStr::new("0"),
                 OsStr::new("-map"),
@@ -376,6 +386,12 @@ mod tests {
         assert_eq!(tracks.subtitles.len(), 1);
         assert_eq!(tracks.subtitles[0].language.as_deref(), Some("eng"));
         assert!(tracks.subtitles[0].is_text);
+        let chapters: Vec<_> = tracks
+            .chapters
+            .iter()
+            .map(|chapter| (chapter.start_seconds, chapter.title.as_deref()))
+            .collect();
+        assert_eq!(chapters, [(0.0, Some("Opening")), (1.5, Some("Part A"))]);
 
         let vtt = Ffmpeg.extract_subtitle(&video, 0, SubtitleFormat::Vtt).await.unwrap();
         assert!(vtt.starts_with("WEBVTT"), "{vtt}");

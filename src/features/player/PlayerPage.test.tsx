@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
     type AudioTrack,
+    type Chapter,
     DEFAULT_KEYBOARD_SHORTCUTS,
     DEFAULT_PLAYABLE_COPY_SETTINGS,
     DEFAULT_PLAYER_PREFERENCES,
@@ -41,6 +42,7 @@ type Options = {
     tracks?: SubtitleTrack[];
     /** Audio tracks inside the file. */
     audio?: AudioTrack[];
+    chapters?: Chapter[];
     /** The configured keyboard shortcuts. */
     shortcuts?: ShortcutKeys;
     subtitleStyle?: SubtitleStyle;
@@ -69,6 +71,7 @@ function renderPlayer({
     preferences = DEFAULT_PLAYER_PREFERENCES,
     tracks = [],
     audio = [],
+    chapters = [],
     shortcuts = DEFAULT_KEYBOARD_SHORTCUTS,
     subtitleStyle = DEFAULT_SUBTITLE_STYLE,
     extractFails = false,
@@ -121,7 +124,7 @@ function renderPlayer({
         open_externally: null,
         get_keyboard_shortcuts: shortcuts,
         get_subtitle_style: subtitleStyle,
-        list_media_tracks: { audio, subtitles: tracks },
+        list_media_tracks: { audio, subtitles: tracks, chapters },
         extract_subtitle: ({ index }: Record<string, unknown>) => {
             if (extractFails) {
                 throw commandError("mediaProcessFailed", "ffmpeg failed: invalid data");
@@ -487,6 +490,60 @@ describe("PlayerPage", () => {
         expect(screen.queryByText("Hello there")).not.toBeInTheDocument();
         await user.keyboard("c");
         expect(screen.getByText("Hello there")).toBeInTheDocument();
+    });
+
+    describe("chapters", () => {
+        const chapters: Chapter[] = [
+            { startSeconds: 0, title: "Opening" },
+            { startSeconds: 90, title: "Part A" },
+            { startSeconds: 1300, title: null },
+        ];
+
+        async function at(seconds: number) {
+            const element = await videoElement();
+            act(() => loadMetadata(element, 1500));
+            act(() => {
+                element.currentTime = seconds;
+            });
+            return element;
+        }
+
+        it("jumps between them with Shift and the arrows, saying where it went", async () => {
+            const { user } = renderPlayer({ chapters });
+            const element = await at(100);
+            await screen.findByRole("button", { name: "Chapters" });
+
+            await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+            expect(element.currentTime).toBe(1300);
+            expect(screen.getByRole("status")).toHaveTextContent("Chapter 3");
+            await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+            expect(element.currentTime).toBe(1300);
+            expect(screen.getByRole("status")).toHaveTextContent("No next chapter");
+            await user.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+            expect(element.currentTime).toBe(90);
+        });
+
+        it("lists them with the current one marked, and names it on the seek bar", async () => {
+            const { user } = renderPlayer({ chapters });
+            const element = await at(100);
+            await user.click(await screen.findByRole("button", { name: "Chapters" }));
+            expect(await screen.findByRole("menuitemradio", { name: /Part A/ })).toBeChecked();
+            await user.click(screen.getByRole("menuitemradio", { name: /Opening/ }));
+            expect(element.currentTime).toBe(0);
+            expect(await screen.findByRole("slider", { name: "Seek" })).toHaveAttribute(
+                "aria-valuetext",
+                "0:00 of 25:00, Opening"
+            );
+        });
+
+        it("shows no chapter controls for a video without them", async () => {
+            const { user, calls } = renderPlayer();
+            await at(100);
+            await waitFor(() => expect(callsOf(calls, "list_media_tracks")).toHaveLength(1));
+            expect(screen.queryByRole("button", { name: "Chapters" })).not.toBeInTheDocument();
+            await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+            expect(screen.getByRole("status")).toHaveTextContent("No chapters in this video");
+        });
     });
 
     describe("subtitle delay", () => {

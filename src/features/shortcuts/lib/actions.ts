@@ -13,6 +13,8 @@ export const SHORTCUT_GROUPS: { title: string; actions: { action: ShortcutAction
             { action: "seekForward10", label: "Forward 10 seconds" },
             { action: "seekBack5", label: "Back 5 seconds" },
             { action: "seekForward5", label: "Forward 5 seconds" },
+            { action: "previousChapter", label: "Previous chapter" },
+            { action: "nextChapter", label: "Next chapter" },
         ],
     },
     {
@@ -93,6 +95,8 @@ export function copyShortcuts(shortcuts: ShortcutKeys): KeyboardShortcuts {
         miniPlayer: [...shortcuts.miniPlayer],
         subtitlesEarlier: [...shortcuts.subtitlesEarlier],
         subtitlesLater: [...shortcuts.subtitlesLater],
+        previousChapter: [...shortcuts.previousChapter],
+        nextChapter: [...shortcuts.nextChapter],
     };
 }
 

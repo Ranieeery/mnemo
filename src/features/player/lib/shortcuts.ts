@@ -13,6 +13,7 @@ export type PlayerCommand =
     | { type: "mute" }
     | { type: "subtitles" }
     | { type: "subtitleDelay"; by: number }
+    | { type: "chapter"; direction: 1 | -1 }
     | { type: "miniPlayer" }
     | { type: "close" };
 
@@ -40,6 +41,8 @@ const commandByAction = {
     miniPlayer: { type: "miniPlayer" },
     subtitlesEarlier: { type: "subtitleDelay", by: -SUBTITLE_DELAY_STEP_MS },
     subtitlesLater: { type: "subtitleDelay", by: SUBTITLE_DELAY_STEP_MS },
+    previousChapter: { type: "chapter", direction: -1 },
+    nextChapter: { type: "chapter", direction: 1 },
 } satisfies Partial<Record<keyof KeyboardShortcuts, PlayerCommand>>;
 
 type KeyLike = Parameters<typeof comboFromEvent>[0];

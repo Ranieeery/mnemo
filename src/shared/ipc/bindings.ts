@@ -268,7 +268,7 @@ export const events = {
 };
 
 /* Constants */
-export const DEFAULT_KEYBOARD_SHORTCUTS = {"fullscreen":["F"],"historyBack":["Alt+ArrowLeft"],"historyForward":["Alt+ArrowRight"],"miniPlayer":["I"],"mute":["M"],"pinWindow":[],"playPause":["Space","K"],"seekBack10":["J"],"seekBack5":["ArrowLeft"],"seekForward10":["L"],"seekForward5":["ArrowRight"],"speedDown":["["],"speedReset":["Backspace"],"speedUp":["]"],"subtitles":["C"],"subtitlesEarlier":["G"],"subtitlesLater":["H"],"theater":["T"],"volumeDown":["ArrowDown"],"volumeUp":["ArrowUp"]} as const;
+export const DEFAULT_KEYBOARD_SHORTCUTS = {"fullscreen":["F"],"historyBack":["Alt+ArrowLeft"],"historyForward":["Alt+ArrowRight"],"miniPlayer":["I"],"mute":["M"],"nextChapter":["Shift+ArrowRight"],"pinWindow":[],"playPause":["Space","K"],"previousChapter":["Shift+ArrowLeft"],"seekBack10":["J"],"seekBack5":["ArrowLeft"],"seekForward10":["L"],"seekForward5":["ArrowRight"],"speedDown":["["],"speedReset":["Backspace"],"speedUp":["]"],"subtitles":["C"],"subtitlesEarlier":["G"],"subtitlesLater":["H"],"theater":["T"],"volumeDown":["ArrowDown"],"volumeUp":["ArrowUp"]} as const;
 
 export const DEFAULT_PLAYABLE_COPY_SETTINGS = {"limitGb":5,"mode":"ask"} as const;
 
@@ -365,6 +365,11 @@ export type BackupKind =
 "manual" | 
 /**  The library as it was before another backup was restored. */
 "restore";
+
+export type Chapter = {
+	startSeconds: number,
+	title: string | null,
+};
 
 /**  What clearing the copies did. Copies open in the player cannot be deleted and are kept. */
 export type ClearedPlayableCopies = {
@@ -543,6 +548,8 @@ export type KeyboardShortcuts = {
 	miniPlayer: string[],
 	subtitlesEarlier: string[],
 	subtitlesLater: string[],
+	previousChapter: string[],
+	nextChapter: string[],
 };
 
 /**  One item of the library list by id: how the custom order is stored, and how an arrangement is sent. */
@@ -619,10 +626,12 @@ export type MediaToolsStatus = {
 	ffprobe: boolean,
 };
 
-/**  The audio and subtitle streams inside a video file, in file order. */
+/**  The audio and subtitle streams inside a video file, in file order, and its chapters. */
 export type MediaTracks = {
 	audio: AudioTrack[],
 	subtitles: SubtitleTrack[],
+	/**  In time order; empty when the file has none or just one, which would be the whole video. */
+	chapters: Chapter[],
 };
 
 /**  Videos whose file disappeared. Those in hidden folders are only counted. */

@@ -17,6 +17,8 @@ type SliderProps = {
     /** `compact` is a thinner track with a smaller thumb, for secondary controls like volume. */
     size?: "regular" | "compact";
     disabled?: boolean;
+    /** Values pointed out on the track, e.g. where chapters start. Decoration: say what they mean elsewhere. */
+    marks?: readonly number[];
     /** Must set the width (e.g. `w-full`, `w-48`): the slider has no intrinsic size. */
     className?: string;
 };
@@ -32,6 +34,7 @@ export function Slider({
     valueText,
     size = "regular",
     disabled = false,
+    marks = [],
     className,
 }: SliderProps) {
     const compact = size === "compact";
@@ -61,6 +64,18 @@ export function Slider({
             >
                 <Primitive.Range className={cx("absolute h-full bg-accent", forcedFillClasses)} />
             </Primitive.Track>
+            {marks.map((mark) => (
+                // Taller than the track, so it shows over the filled and the empty part alike.
+                <span
+                    key={mark}
+                    aria-hidden
+                    className={cx(
+                        "pointer-events-none absolute h-2.5 w-0.5 -translate-x-1/2 rounded-full bg-text",
+                        forcedKnobClasses
+                    )}
+                    style={{ left: `${((mark - min) / (max - min)) * 100}%` }}
+                />
+            ))}
             <Primitive.Thumb
                 aria-label={label}
                 aria-valuetext={valueText}

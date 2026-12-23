@@ -13,6 +13,7 @@ import {
     VolumeX,
 } from "lucide-react";
 import { useShallow } from "zustand/shallow";
+import type { Chapter } from "../../../shared/ipc/bindings";
 import { useKeyboardShortcuts } from "../../../shared/ipc/queries";
 import { cx } from "../../../shared/lib/cx";
 import { formatDuration } from "../../../shared/lib/formatDuration";
@@ -36,6 +37,7 @@ import type { SubtitleDelay } from "../hooks/useSubtitleDelay";
 import type { SubtitlesState } from "../hooks/useSubtitles";
 import { playerPreferences, SPEEDS, usePlayerStore } from "../store";
 import { AudioTrackMenu } from "./AudioTrackMenu";
+import { ChaptersMenu } from "./ChaptersMenu";
 import { SeekBar } from "./SeekBar";
 import { SubtitlesMenu } from "./SubtitlesMenu";
 
@@ -47,6 +49,7 @@ type PlayerControlsProps = {
     };
     /** The video file, for handing it to the default player. */
     path: string;
+    chapters: readonly Chapter[];
     subtitles: SubtitlesState;
     subtitleDelay: SubtitleDelay;
     audio: AudioTracksState;
@@ -74,6 +77,7 @@ type FrameCapture = {
 export function PlayerControls({
     playback,
     path,
+    chapters,
     subtitles,
     subtitleDelay,
     audio,
@@ -104,8 +108,13 @@ export function PlayerControls({
                 visible ? "opacity-100" : "pointer-events-none opacity-0"
             )}
         >
-            <SeekBar currentTime={playback.currentTime} duration={playback.duration} onSeek={playback.seekTo} />
-            {/* With every button and the volume open the row needs ~730 px. A narrower video always splits it in two
+            <SeekBar
+                currentTime={playback.currentTime}
+                duration={playback.duration}
+                chapters={chapters}
+                onSeek={playback.seekTo}
+            />
+            {/* With every button and the volume open the row needs ~770 px. A narrower video always splits it in two
                 rows, by its width rather than by what fits, so opening the volume never moves the buttons. */}
             <div className="flex flex-wrap items-center gap-1">
                 <IconButton
@@ -161,7 +170,8 @@ export function PlayerControls({
                     {formatDuration(playback.currentTime)} / {formatDuration(playback.duration)}
                 </span>
 
-                <div className="ml-auto flex items-center gap-1 @max-[48rem]:basis-full @max-[48rem]:justify-end">
+                <div className="ml-auto flex items-center gap-1 @max-[50rem]:basis-full @max-[50rem]:justify-end">
+                    <ChaptersMenu chapters={chapters} currentTime={playback.currentTime} onSeek={playback.seekTo} />
                     <AudioTrackMenu path={path} audio={audio} />
                     <SubtitlesMenu path={path} subtitles={subtitles} delay={subtitleDelay} enabled={subtitlesEnabled} />
                     <DropdownMenu>

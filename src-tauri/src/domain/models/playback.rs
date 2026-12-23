@@ -35,12 +35,22 @@ pub struct SubtitleFile {
     pub content: String,
 }
 
-/// The audio and subtitle streams inside a video file, in file order.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+/// The audio and subtitle streams inside a video file, in file order, and its chapters.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct MediaTracks {
     pub audio: Vec<AudioTrack>,
     pub subtitles: Vec<SubtitleTrack>,
+    /// In time order; empty when the file has none or just one, which would be the whole video.
+    pub chapters: Vec<Chapter>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Chapter {
+    #[specta(type = Number)]
+    pub start_seconds: f64,
+    pub title: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
