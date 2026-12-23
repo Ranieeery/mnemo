@@ -1,5 +1,5 @@
 import { Link, useRouterState, useSearch } from "@tanstack/react-router";
-import { History, House, PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react";
+import { History, House, PanelLeftClose, PanelLeftOpen, Settings, Tags } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { LibraryNav } from "../../features/library";
 import { MAX_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH } from "../../shared/ipc/bindings";
@@ -11,7 +11,7 @@ import { useSidebarPreferences } from "./useSidebarPreferences";
 const SIDEBAR_ID = "sidebar";
 
 type NavLinkProps = {
-    to: "/" | "/history" | "/settings";
+    to: "/" | "/history" | "/tags" | "/settings";
     label: string;
     icon: ReactNode;
     active: boolean;
@@ -138,6 +138,13 @@ export function Sidebar({ drawer }: { drawer: SidebarDrawer }) {
                         label="History"
                         icon={<History />}
                         active={pathname === "/history"}
+                        collapsed={collapsed}
+                    />
+                    <NavLink
+                        to="/tags"
+                        label="Tags"
+                        icon={<Tags />}
+                        active={pathname === "/tags"}
                         collapsed={collapsed}
                     />
                 </nav>

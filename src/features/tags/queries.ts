@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { commands } from "../../shared/ipc/bindings";
 import { call } from "../../shared/ipc/client";
 import { useLibraryMutation } from "../../shared/ipc/queries";
@@ -8,6 +8,19 @@ import { toast } from "../../shared/ui";
 
 export function useAllTags() {
     return useQuery({ queryKey: queryKeys.tags(), queryFn: () => call(commands.listTags()) });
+}
+
+/**
+ * The videos with every one of the tags, and the tags left to add. While a new choice loads, the previous answer
+ * stays, so the tag just clicked keeps its place and the focus.
+ */
+export function useTaggedVideos(names: readonly string[]) {
+    const sorted = [...names].sort();
+    return useQuery({
+        queryKey: queryKeys.taggedVideos(sorted),
+        queryFn: () => call(commands.getTaggedVideos(sorted)),
+        placeholderData: keepPreviousData,
+    });
 }
 
 export function useVideoTags(videoId: number) {

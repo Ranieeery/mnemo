@@ -14,6 +14,7 @@ import {
     validateFolderSearch,
     validateHomeSearch,
     validateSettingsSearch,
+    validateTagsSearch,
     validateWatchSearch,
 } from "./routes/searchParams";
 
@@ -48,6 +49,12 @@ export function createAppRouter(history: RouterHistory = createHashHistory()) {
         path: "/history",
         component: lazyRouteComponent(() => import("./routes/HistoryRoute"), "HistoryRoute"),
     });
+    const tagsRoute = createRoute({
+        getParentRoute: () => shellRoute,
+        path: "/tags",
+        validateSearch: validateTagsSearch,
+        component: lazyRouteComponent(() => import("./routes/TagsRoute"), "TagsRoute"),
+    });
     const settingsRoute = createRoute({
         getParentRoute: () => shellRoute,
         path: "/settings",
@@ -71,7 +78,7 @@ export function createAppRouter(history: RouterHistory = createHashHistory()) {
 
     return createRouter({
         routeTree: rootRoute.addChildren([
-            shellRoute.addChildren([homeRoute, folderRoute, historyRoute, settingsRoute]),
+            shellRoute.addChildren([homeRoute, folderRoute, historyRoute, tagsRoute, settingsRoute]),
             watchRoute,
             catalogRoute,
         ]),

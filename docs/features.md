@@ -67,7 +67,7 @@ teclado e mouse (ver `CLAUDE.md`).
   - a borda direita pode ser arrastada, ou focada e movida com `←`/`→` (16 px por tecla), entre 200 e 400 px, nunca
     mais de ⅓ da janela; uma janela estreita só a encolhe, sem mudar a largura salva; duplo clique volta a 240 px;
   - o botão no topo (`aria-expanded`, tooltip "Collapse sidebar"/"Expand sidebar") a recolhe para um rail de ícones
-    (56 px): Home, History, "Add folder", o ícone de cada pasta (nome no tooltip, status como selo no canto, menu de
+    (56 px): Home, History, Tags, "Add folder", o ícone de cada pasta (nome no tooltip, status como selo no canto, menu de
     contexto mantido; os fixados primeiro, separados por uma linha) e Settings. O rail mantém toda a navegação a um
     clique;
   - a transição da largura usa `--duration-base` (zerada com `prefers-reduced-motion`);
@@ -84,7 +84,7 @@ teclado e mouse (ver `CLAUDE.md`).
   quando o nome está cortado (medido de novo ao redimensionar) um tooltip mostra o nome completo (da pasta, também o
   caminho), ao passar o mouse ou focar pelo teclado; sem corte, o caminho da pasta continua no `title`.
 - O item atual da sidebar (`sidebarItemClasses`) é uma pílula elevada com a barra `accent` à esquerda; em Home,
-  History e Settings o ícone fica na cor `accent` (pastas mantêm a cor escolhida). No alto contraste do Windows, onde
+  History, Tags e Settings o ícone fica na cor `accent` (pastas mantêm a cor escolhida). No alto contraste do Windows, onde
   fundos somem, ele ganha uma borda. Sidebar e barra superior se separam do conteúdo pelo degrau das
   camadas, sem linha; a busca fica centralizada na barra superior, com até 704 px de largura.
 - Nome da pasta da biblioteca só no app (`domain/folder_name.rs`, `rename_library_folder`); a pasta no disco nunca é
@@ -389,6 +389,12 @@ teclado e mouse (ver `CLAUDE.md`).
 - Operações em massa por pasta: adicionar tag a todos os vídeos, remover todas as tags.
 - Gerenciamento em Settings: criar, listar com uso, excluir tag, remover de todos os vídeos, excluir todas, excluir
   não usadas.
+- Tela Tags (sidebar, `/tags?tags=["anime"]&status=`): as tags em uso como botões, em ordem alfabética, cada uma com
+  quantos vídeos tem. Com mais de uma escolhida, só ficam os vídeos que têm todas, e só as tags que algum deles ainda
+  tem (nenhuma combinação oferecida é vazia). O filtro de status é o da tela da pasta (`shared/video/statusFilter`), os
+  vídeos vêm por título e o card mostra a pasta. Vídeos de pastas escondidas e sumidos ficam de fora, inclusive das
+  contagens (as de Settings contam todos). Escolher troca a entrada do histórico: voltar sai da tela.
+- As tags sob o vídeo no player e as da lista em Settings são links para essa tela.
 - Nomes guardados sem espaços nas pontas e em minúsculas (" Anime " e "anime" são a mesma tag); quebras de linha e
   outros caracteres de controle viram espaço; no máximo 100 caracteres (`MAX_TAG_NAME_CHARS`) ao criar ou adicionar.
 

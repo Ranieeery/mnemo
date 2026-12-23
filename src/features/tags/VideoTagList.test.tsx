@@ -18,6 +18,13 @@ describe("VideoTagList", () => {
         expect(list).toHaveTextContent("rewatch");
     });
 
+    it("leads from a tag to the videos that share it", async () => {
+        mockCommands({ get_video_tags: [{ id: 1, name: "anime" }] });
+        const { user, router } = renderScreen(<VideoTagList videoId={7} />);
+        await user.click(await screen.findByRole("link", { name: "anime" }));
+        expect(router.state.location).toMatchObject({ pathname: "/tags", search: { tags: ["anime"] } });
+    });
+
     it("shows nothing for a video without tags", async () => {
         const calls = mockCommands({ get_video_tags: [] });
         const { queryClient } = renderScreen(<VideoTagList videoId={7} />);

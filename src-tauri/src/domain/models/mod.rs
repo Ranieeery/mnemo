@@ -193,6 +193,16 @@ pub struct TagWithUsage {
     pub video_count: i64,
 }
 
+/// The videos that have every chosen tag, and what the choice can be narrowed to.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TaggedVideos {
+    /// Empty while no tag is chosen.
+    pub videos: Vec<Video>,
+    /// The tags of those videos (of the whole library while no tag is chosen), counted among them.
+    pub tags: Vec<TagWithUsage>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryStats {

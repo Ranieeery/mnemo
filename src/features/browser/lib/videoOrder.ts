@@ -1,5 +1,6 @@
 import type { VideoEntry, VideoGroup } from "../../../shared/ipc/bindings";
 import { nextDirection, type SortDirection } from "../../../shared/lib/sortDirection";
+import { matchesStatus, type StatusFilter } from "../../../shared/video";
 
 /** What the folder sorts its videos by. "added" is when the video joined the library. */
 export const SORT_FIELDS = ["name", "duration", "added"] as const;
@@ -23,34 +24,12 @@ export function nextSort(current: VideoSort, field: SortField): VideoSort {
     return `${field}-${nextDirection(sortField(current) === field ? sortDirection(current) : null)}`;
 }
 
-export const STATUS_FILTERS = ["all", "unwatched", "in-progress", "watched"] as const;
-export type StatusFilter = (typeof STATUS_FILTERS)[number];
-
 /** The order and filter of a folder's videos. Neither changes the playlist, which follows the folder. */
 export type VideoOrder = { sort: VideoSort; status: StatusFilter };
 export const DEFAULT_ORDER: VideoOrder = { sort: DEFAULT_SORT, status: "all" };
 
 export function isVideoSort(value: unknown): value is VideoSort {
     return VIDEO_SORTS.some((sort) => sort === value);
-}
-
-export function isStatusFilter(value: unknown): value is StatusFilter {
-    return STATUS_FILTERS.some((status) => status === value);
-}
-
-/** Watched, started but not finished, or neither. Videos not read yet count as unwatched. */
-export function matchesStatus(entry: VideoEntry, status: StatusFilter): boolean {
-    const { video } = entry;
-    switch (status) {
-        case "all":
-            return true;
-        case "watched":
-            return video?.isWatched === true;
-        case "in-progress":
-            return video !== null && !video.isWatched && video.watchProgressSeconds > 0;
-        case "unwatched":
-            return video === null || (!video.isWatched && video.watchProgressSeconds === 0);
-    }
 }
 
 type SortKey = (entry: VideoEntry) => number | string | null;

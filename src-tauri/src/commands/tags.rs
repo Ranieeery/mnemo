@@ -1,6 +1,6 @@
 use tauri::State;
 
-use crate::domain::models::{Tag, TagWithUsage};
+use crate::domain::models::{Tag, TagWithUsage, TaggedVideos};
 use crate::error::AppResult;
 use crate::services::tags;
 use crate::state::AppState;
@@ -9,6 +9,14 @@ use crate::state::AppState;
 #[specta::specta]
 pub async fn list_tags(state: State<'_, AppState>) -> AppResult<Vec<TagWithUsage>> {
     tags::list(&state.db).await
+}
+
+/// The videos that have every one of the tags `names`, leaving out hidden folders, and the tags left to add to them.
+/// Without names, only the tags in use.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_tagged_videos(state: State<'_, AppState>, names: Vec<String>) -> AppResult<TaggedVideos> {
+    tags::videos_with_all(&state.db, names).await
 }
 
 #[tauri::command]

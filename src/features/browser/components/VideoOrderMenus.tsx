@@ -10,13 +10,11 @@ import {
     DropdownMenuSortItem,
     DropdownMenuTrigger,
 } from "../../../shared/ui";
+import { isStatusFilter, STATUS_FILTERS, statusLabels } from "../../../shared/video";
 import {
-    isStatusFilter,
     nextSort,
     SORT_FIELDS,
     type SortField,
-    STATUS_FILTERS,
-    type StatusFilter,
     sortDirection,
     sortField,
     type VideoOrder,
@@ -37,13 +35,6 @@ const directionLabels: Record<VideoSort, string> = {
     "duration-desc": "longest first",
     "added-asc": "oldest first",
     "added-desc": "newest first",
-};
-
-const statusLabels: Record<StatusFilter, string> = {
-    all: "All videos",
-    unwatched: "Unwatched",
-    "in-progress": "In progress",
-    watched: "Watched",
 };
 
 type VideoOrderMenusProps = {

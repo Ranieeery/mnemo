@@ -148,7 +148,7 @@ src/
 ```
 
 - Rotas (`src/app/router.tsx`): `/` home (busca em `?q=`), `/folder?path=` (busca em `?q=`, ordem em `?sort=` e
-  filtro em `?status=`, omitidos quando estão no padrão), `/history`,
+  filtro em `?status=`, omitidos quando estão no padrão), `/history`, `/tags` (tags em `?tags=`, filtro em `?status=`),
   `/settings` (aba em `?tab=`) e `/watch?path=` carregados sob demanda, `/dev/catalog` só em dev. Search params validados em
   `app/routes/searchParams.ts`.
 - Telas e diálogos que combinam features (home + botão "Add folder", pasta + resultados de busca, detalhes do vídeo +

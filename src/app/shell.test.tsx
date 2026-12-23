@@ -68,6 +68,23 @@ describe("app shell", () => {
         expect(screen.getByRole("link", { name: "History" })).toHaveAttribute("aria-current", "page");
     });
 
+    it("keeps the chosen tags in the address, so back leaves the tag screen at once", async () => {
+        const { user, router } = renderApp("/", {
+            get_tagged_videos: ({ names }: { names: string[] }) => ({
+                videos: names.length > 0 ? [videoFixture({ id: 1, title: "Pilot" })] : [],
+                tags: [{ id: 1, name: "anime", videoCount: 1 }],
+            }),
+        });
+        await user.click(await screen.findByRole("link", { name: "Tags" }));
+        expect(await screen.findByRole("heading", { name: "Tags", level: 1 })).toBeInTheDocument();
+        await user.click(await screen.findByRole("button", { name: "anime, 1 video" }));
+        expect(await screen.findByRole("button", { name: "Pilot" })).toBeInTheDocument();
+        expect(router.state.location).toMatchObject({ pathname: "/tags", search: { tags: ["anime"] } });
+
+        router.history.back();
+        await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    });
+
     it("shows every shortcut with ? and leads to their settings", async () => {
         const custom = { ...DEFAULT_KEYBOARD_SHORTCUTS, mute: ["N"] };
         const { user, router } = renderApp("/", { get_keyboard_shortcuts: custom });

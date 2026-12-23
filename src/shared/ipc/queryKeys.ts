@@ -23,6 +23,7 @@ export const queryKeys = {
     video: (path: string) => ["library", "video", path] as const,
     playlist: (path: string) => ["library", "playlist", path] as const,
     tags: () => ["library", "tags"] as const,
+    taggedVideos: (names: readonly string[]) => ["library", "tagged-videos", names] as const,
     videoTags: (videoId: number) => ["library", "video-tags", videoId] as const,
     libraryStats: () => ["library", "stats"] as const,
     watchHistory: () => ["library", "watch-history"] as const,

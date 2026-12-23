@@ -124,6 +124,11 @@ export const commands = {
 	 */
 	getWatchTotals: (days: number) => typedError<DailyWatchTotal[], IpcError>(__TAURI_INVOKE("get_watch_totals", { days })),
 	listTags: () => typedError<TagWithUsage[], IpcError>(__TAURI_INVOKE("list_tags")),
+	/**
+	 *  The videos that have every one of the tags `names`, leaving out hidden folders, and the tags left to add to them.
+	 *  Without names, only the tags in use.
+	 */
+	getTaggedVideos: (names: string[]) => typedError<TaggedVideos, IpcError>(__TAURI_INVOKE("get_tagged_videos", { names })),
 	/**  Creates an unused tag (normalized). Fails with `invalidInput` when the name is empty or taken. */
 	createTag: (name: string) => typedError<Tag, IpcError>(__TAURI_INVOKE("create_tag", { name })),
 	getVideoTags: (videoId: number) => typedError<Tag[], IpcError>(__TAURI_INVOKE("get_video_tags", { videoId })),
@@ -834,6 +839,14 @@ export type TagWithUsage = {
 	id: number,
 	name: string,
 	videoCount: number,
+};
+
+/**  The videos that have every chosen tag, and what the choice can be narrowed to. */
+export type TaggedVideos = {
+	/**  Empty while no tag is chosen. */
+	videos: Video[],
+	/**  The tags of those videos (of the whole library while no tag is chosen), counted among them. */
+	tags: TagWithUsage[],
 };
 
 /**  The automatic check found a newer version, with that version; sent once per version. */

@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Eraser, Tags, Trash2, Unlink } from "lucide-react";
 import { useRef, useState } from "react";
 import type { TagWithUsage } from "../../../shared/ipc/bindings";
@@ -105,7 +106,16 @@ export function TagManager() {
             <ul ref={listRef} className="flex flex-col divide-y divide-border rounded-card border border-border">
                 {tags.data.map((tag, index) => (
                     <li key={tag.id} className="flex items-center gap-3 px-4 py-2">
-                        <span className="min-w-0 flex-1 truncate text-body text-text">{tag.name}</span>
+                        <span className="flex min-w-0 flex-1 text-body text-text">
+                            <Link
+                                to="/tags"
+                                search={{ tags: [tag.name] }}
+                                title={tag.name}
+                                className="truncate rounded-control underline-offset-4 hover:underline"
+                            >
+                                {tag.name}
+                            </Link>
+                        </span>
                         <span className="text-small text-text-muted tabular-nums">
                             {plural(tag.videoCount, "video")}
                         </span>

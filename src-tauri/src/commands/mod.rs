@@ -80,6 +80,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             videos::list_watch_history,
             videos::get_watch_totals,
             tags::list_tags,
+            tags::get_tagged_videos,
             tags::create_tag,
             tags::get_video_tags,
             tags::add_tag_to_video,

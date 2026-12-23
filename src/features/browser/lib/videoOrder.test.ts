@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { VideoEntry, VideoGroup } from "../../../shared/ipc/bindings";
 import { entryFixture, videoFixture } from "../../../shared/test/fixtures";
-import { applyOrder, isStatusFilter, isVideoSort, matchesStatus, nextSort, sortEntries } from "./videoOrder";
+import { applyOrder, isVideoSort, nextSort, sortEntries } from "./videoOrder";
 
 const unread = (name: string): VideoEntry => ({ path: `D:\\Show\\${name}`, name, video: null });
 const read = (id: number, name: string, overrides: Parameters<typeof videoFixture>[0] = {}) => ({
@@ -40,21 +40,6 @@ describe("sortEntries", () => {
     });
 });
 
-describe("matchesStatus", () => {
-    const watched = read(1, "watched", { isWatched: true, watchProgressSeconds: 1500 });
-    const started = read(2, "started", { watchProgressSeconds: 30 });
-    const fresh = read(3, "fresh");
-
-    it.each([
-        ["watched", [watched]],
-        ["in-progress", [started]],
-        ["unwatched", [fresh, extra]],
-        ["all", [watched, started, fresh, extra]],
-    ] as const)("keeps %s videos", (status, expected) => {
-        expect([watched, started, fresh, extra].filter((entry) => matchesStatus(entry, status))).toEqual(expected);
-    });
-});
-
 describe("applyOrder", () => {
     const groups: VideoGroup[] = [
         { folderPath: "D:\\Show", relativePath: "", entries: [ep2, ep10] },
@@ -90,7 +75,5 @@ describe("guards", () => {
         expect(isVideoSort("duration-desc")).toBe(true);
         expect(isVideoSort("duration")).toBe(false);
         expect(isVideoSort(undefined)).toBe(false);
-        expect(isStatusFilter("in-progress")).toBe(true);
-        expect(isStatusFilter("started")).toBe(false);
     });
 });

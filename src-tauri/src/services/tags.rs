@@ -1,10 +1,30 @@
+use std::collections::BTreeSet;
+
 use crate::db::{Db, tags, videos};
-use crate::domain::models::{Tag, TagWithUsage};
+use crate::domain::models::{Tag, TagWithUsage, TaggedVideos};
+use crate::domain::natural_order::natural_cmp;
 use crate::domain::tags::normalize_tag_name;
 use crate::error::AppResult;
 
 pub async fn list(db: &Db) -> AppResult<Vec<TagWithUsage>> {
     db.call(|connection| tags::list_with_usage(connection)).await
+}
+
+/// The videos that have every one of the tags `names`, by title, and the tags the choice can be narrowed to. Without
+/// names there are only the tags to choose from.
+pub async fn videos_with_all(db: &Db, names: Vec<String>) -> AppResult<TaggedVideos> {
+    let names: Vec<String> = names.into_iter().collect::<BTreeSet<_>>().into_iter().collect();
+    db.call(move |connection| {
+        let mut videos = if names.is_empty() {
+            Vec::new()
+        } else {
+            tags::videos_with_all(connection, &names)?
+        };
+        videos.sort_by(|a, b| natural_cmp(&a.title, &b.title));
+        let tags = tags::usage_with_all(connection, &names)?;
+        Ok(TaggedVideos { videos, tags })
+    })
+    .await
 }
 
 pub async fn for_video(db: &Db, video_id: i64) -> AppResult<Vec<Tag>> {
@@ -109,5 +129,38 @@ mod tests {
             Err(AppError::NotFound(_))
         ));
         assert_eq!(list(&db).await.unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn tagged_videos_come_by_title_and_a_repeated_name_counts_once() {
+        let db = Db::open_in_memory().unwrap();
+        for title in ["Ep 10", "Ep 2"] {
+            let video = db
+                .call(move |connection| {
+                    videos::insert(
+                        connection,
+                        &videos::NewVideo {
+                            file_path: title,
+                            title,
+                            duration_seconds: 1.0,
+                            thumbnail_path: None,
+                            identity: None,
+                        },
+                    )
+                })
+                .await
+                .unwrap();
+            add_to_video(&db, video.id, "anime".into()).await.unwrap();
+        }
+
+        let found = videos_with_all(&db, vec!["anime".into(), "anime".into()])
+            .await
+            .unwrap();
+        let titles: Vec<_> = found.videos.iter().map(|video| video.title.as_str()).collect();
+        assert_eq!(titles, ["Ep 2", "Ep 10"]);
+
+        let nothing_chosen = videos_with_all(&db, Vec::new()).await.unwrap();
+        assert!(nothing_chosen.videos.is_empty());
+        assert_eq!(nothing_chosen.tags[0].video_count, 2);
     }
 }

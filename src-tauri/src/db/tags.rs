@@ -1,6 +1,8 @@
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, Row, params, params_from_iter};
 
-use crate::domain::models::{Tag, TagWithUsage};
+use super::hidden::VISIBLE;
+use super::videos;
+use crate::domain::models::{Tag, TagWithUsage, Video};
 use crate::domain::paths::FolderBounds;
 use crate::error::{AppError, AppResult};
 
@@ -11,14 +13,56 @@ pub fn list_with_usage(connection: &Connection) -> AppResult<Vec<TagWithUsage>> 
          LEFT JOIN video_tags vt ON vt.tag_id = t.id
          GROUP BY t.id ORDER BY t.name",
     )?;
+    let tags = statement.query_map([], map_usage)?.collect::<Result<_, _>>()?;
+    Ok(tags)
+}
+
+fn map_usage(row: &Row) -> rusqlite::Result<TagWithUsage> {
+    Ok(TagWithUsage {
+        id: row.get(0)?,
+        name: row.get(1)?,
+        video_count: row.get(2)?,
+    })
+}
+
+/// SQL condition that holds for the videos (aliased `v`) shown on the tag screen: those with every tag of `names`,
+/// passed as its parameters. Missing videos and those in hidden folders are left out.
+fn tagged_with_all(names: &[String]) -> String {
+    let shown = format!("v.missing_since IS NULL AND {VISIBLE}");
+    if names.is_empty() {
+        return shown;
+    }
+    let placeholders = vec!["?"; names.len()].join(", ");
+    format!(
+        "{shown} AND v.id IN (SELECT chosen.video_id FROM video_tags chosen JOIN tags named ON named.id = chosen.tag_id
+                              WHERE named.name IN ({placeholders})
+                              GROUP BY chosen.video_id HAVING COUNT(*) = {})",
+        names.len()
+    )
+}
+
+/// The videos with every tag of `names`, which must not repeat.
+pub fn videos_with_all(connection: &Connection, names: &[String]) -> AppResult<Vec<Video>> {
+    let sql = format!(
+        "SELECT {} FROM videos v WHERE {}",
+        videos::COLUMNS,
+        tagged_with_all(names)
+    );
+    videos::query_videos(connection, &sql, params_from_iter(names))
+}
+
+/// The tags of the videos with every tag of `names` (of every video, without names), counted among those videos.
+pub fn usage_with_all(connection: &Connection, names: &[String]) -> AppResult<Vec<TagWithUsage>> {
+    let mut statement = connection.prepare_cached(&format!(
+        "SELECT t.id, t.name, COUNT(*) FROM videos v
+         JOIN video_tags vt ON vt.video_id = v.id
+         JOIN tags t ON t.id = vt.tag_id
+         WHERE {}
+         GROUP BY t.id ORDER BY t.name",
+        tagged_with_all(names)
+    ))?;
     let tags = statement
-        .query_map([], |row| {
-            Ok(TagWithUsage {
-                id: row.get(0)?,
-                name: row.get(1)?,
-                video_count: row.get(2)?,
-            })
-        })?
+        .query_map(params_from_iter(names), map_usage)?
         .collect::<Result<_, _>>()?;
     Ok(tags)
 }
@@ -185,6 +229,63 @@ mod tests {
         assert_eq!(add_to_folder(&connection, "F", tag.id).unwrap(), 0);
         assert_eq!(remove_all_in_folder(&connection, "F").unwrap(), 2);
         assert_eq!(for_video(&connection, outside.id).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn combined_tags_find_the_videos_that_have_them_all() {
+        let connection = test_support::connection();
+        let mut ids = std::collections::HashMap::new();
+        for (file, names) in [
+            ("both.mkv", &["anime", "movie"][..]),
+            ("anime.mkv", &["anime", "short"]),
+            ("movie.mkv", &["movie"]),
+            ("gone.mkv", &["anime", "movie", "lost"]),
+            ("untagged.mkv", &[]),
+        ] {
+            let video = add_video(&connection, &path(&["D:", "Show", file]), 1.0);
+            for name in names {
+                let tag = find_or_create(&connection, name).unwrap();
+                add_to_video(&connection, video.id, tag.id).unwrap();
+            }
+            ids.insert(file, video.id);
+        }
+        let private = add_video(&connection, &path(&["D:", "Private", "x.mkv"]), 1.0);
+        for name in ["anime", "secret"] {
+            let tag = find_or_create(&connection, name).unwrap();
+            add_to_video(&connection, private.id, tag.id).unwrap();
+        }
+        crate::db::hidden::hide(&connection, &path(&["D:", "Private"])).unwrap();
+        crate::db::presence::mark_missing(&connection, ids["gone.mkv"]).unwrap();
+
+        let chosen = |names: &[&str]| names.iter().map(|name| (*name).to_owned()).collect::<Vec<_>>();
+        let found = |names: &[&str]| {
+            let mut found: Vec<_> = videos_with_all(&connection, &chosen(names))
+                .unwrap()
+                .iter()
+                .map(|video| video.id)
+                .collect();
+            found.sort_unstable();
+            found
+        };
+        assert_eq!(found(&["anime"]), [ids["both.mkv"], ids["anime.mkv"]]);
+        assert_eq!(found(&["movie", "anime"]), [ids["both.mkv"]]);
+        assert!(found(&["anime", "unknown"]).is_empty());
+
+        let usage = |names: &[&str]| {
+            usage_with_all(&connection, &chosen(names))
+                .unwrap()
+                .into_iter()
+                .map(|tag| (tag.name, tag.video_count))
+                .collect::<Vec<_>>()
+        };
+        let counted = |tags: &[(&str, i64)]| {
+            tags.iter()
+                .map(|(name, count)| ((*name).to_owned(), *count))
+                .collect::<Vec<_>>()
+        };
+        // Neither the missing video's tags nor the hidden folder's.
+        assert_eq!(usage(&[]), counted(&[("anime", 2), ("movie", 2), ("short", 1)]));
+        assert_eq!(usage(&["anime"]), counted(&[("anime", 2), ("movie", 1), ("short", 1)]));
     }
 
     #[test]

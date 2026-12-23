@@ -3,6 +3,7 @@ export { folderVisibility, nearestHiddenFolder, useFolderVisibility, useSetFolde
 export { HiddenFolderMark, hiddenFolderLabel } from "./HiddenFolderMark";
 export { replaceVideo } from "./replaceVideo";
 export { SubtitleLine } from "./SubtitleLine";
+export { isStatusFilter, matchesStatus, STATUS_FILTERS, type StatusFilter, statusLabels } from "./statusFilter";
 export { useFolderVisibilityItem } from "./useFolderVisibilityItem";
 export {
     openInDefaultPlayer,

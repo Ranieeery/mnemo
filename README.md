@@ -76,7 +76,8 @@ thumbnails, tags and watch progress in a local SQLite database.
 - **Watch status:** videos count as watched at 90% by default (adjustable from 50% to 100%) or when they end; mark
   videos or whole folders as watched or unwatched.
 - **History:** the videos you watched, by day, and your watched time per day or week.
-- **Tags:** tag videos individually or a whole folder at once, search by tag, and clean up tags in Settings.
+- **Tags:** tag videos individually or a whole folder at once, browse the videos that have one or several tags, search
+  by tag, and clean up tags in Settings.
 - **Search:** search the library by title, description and tag, or search file names on disk inside a folder,
   including videos not read yet. Accents, letter case and word order don't matter.
 - **Background processing:** durations and thumbnails are read with ffmpeg in the background, several files at a

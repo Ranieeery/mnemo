@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateFolderSearch } from "./searchParams";
+import { validateFolderSearch, validateTagsSearch } from "./searchParams";
 
 describe("validateFolderSearch", () => {
     it("keeps a valid sort and status filter", () => {
@@ -15,5 +15,19 @@ describe("validateFolderSearch", () => {
             path: "D:\\Show",
             q: "pilot",
         });
+    });
+});
+
+describe("validateTagsSearch", () => {
+    it("keeps the chosen tags once each, and the status filter", () => {
+        expect(validateTagsSearch({ tags: ["anime", "2024", "anime"], status: "unwatched" })).toEqual({
+            tags: ["anime", "2024"],
+            status: "unwatched",
+        });
+    });
+
+    it("drops what is not a tag name", () => {
+        expect(validateTagsSearch({ tags: [1, "", null] })).toEqual({});
+        expect(validateTagsSearch({ tags: "anime", status: "all videos" })).toEqual({});
     });
 });

@@ -1,8 +1,12 @@
+import { Link } from "@tanstack/react-router";
 import { errorMessage } from "../../../shared/ipc/client";
 import { Tag } from "../../../shared/ui";
 import { useVideoTags } from "../queries";
 
-/** The tags of a video, read only (they are edited in its details). Nothing while loading or when it has none. */
+/**
+ * The tags of a video, each a link to the videos that share it (they are edited in the video's details). Nothing while
+ * loading or when it has none.
+ */
 export function VideoTagList({ videoId }: { videoId: number }) {
     const tags = useVideoTags(videoId);
 
@@ -16,7 +20,11 @@ export function VideoTagList({ videoId }: { videoId: number }) {
         <ul aria-label="Tags" className="flex flex-wrap gap-1.5">
             {tags.data.map((tag) => (
                 <li key={tag.id}>
-                    <Tag tone="filled">{tag.name}</Tag>
+                    <Link to="/tags" search={{ tags: [tag.name] }} className="flex rounded-full">
+                        <Tag tone="filled" className="hover:bg-surface-hover">
+                            {tag.name}
+                        </Tag>
+                    </Link>
                 </li>
             ))}
         </ul>
