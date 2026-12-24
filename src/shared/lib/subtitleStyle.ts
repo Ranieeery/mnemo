@@ -1,8 +1,14 @@
 import type { CSSProperties } from "react";
-import type { SubtitleColor, SubtitleEdge, SubtitleFont, SubtitleStyle } from "../ipc/bindings";
+import type { StyledSubtitles, SubtitleColor, SubtitleEdge, SubtitleFont, SubtitleStyle } from "../ipc/bindings";
 
 /** Every subtitle color, in the order Settings offers them. Each has a `--color-subtitle-*` token. */
 export const SUBTITLE_COLORS: readonly SubtitleColor[] = ["white", "yellow", "green", "cyan", "magenta"];
+
+/** How ASS subtitles can be shown, as Settings and the player's menu offer it. */
+export const STYLED_SUBTITLE_OPTIONS: readonly { value: StyledSubtitles; label: string }[] = [
+    { value: "original", label: "Original" },
+    { value: "simplified", label: "Simplified" },
+];
 
 const fontFamilies: Record<SubtitleFont, string> = {
     app: "var(--font-sans)",

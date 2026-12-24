@@ -58,6 +58,7 @@ explorador de arquivos, com metadados, thumbnails, tags e progresso de reproduç
 | Monitoramento de pastas | `notify-debouncer-full` (re-exporta `notify`) e `xxhash-rust` (xxh3, hash estável entre versões do Rust, para reconhecer arquivos renomeados ou movidos) |
 | Bindings IPC | `tauri-specta` 2 RC, versão fixada com `=` (tipos TypeScript e constantes gerados a partir do Rust) |
 | Busca sem acentos | `icu_normalizer` (já vinha pelo Tauri, via `url`): decomposição Unicode em `domain/search.rs` |
+| Legendas estilizadas | `jassub` (libass em WebAssembly), versão fixa, carregado só com uma legenda ASS. É LGPL-2.1+ (avisos em `THIRD-PARTY-NOTICES.txt`, que vai no instalador); a dependência `rvfc-polyfill` (GPL) é trocada por um módulo vazio no `vite.config.ts`. Ao atualizar: rever licenças e avisos |
 | Plugins Tauri | `dialog` (seleção de pasta e de arquivo de backup). `tauri-plugin-opener` só como crate Rust (abrir no player externo / revelar / abrir a página da release), sem plugin nem permissão no webview |
 | Frontend | React 19 + TypeScript 7 (strict) + Vite 8 |
 | Estilo | Tailwind CSS 4 com tokens via `@theme` (padrões do Tailwind desligados) |
@@ -210,8 +211,10 @@ src/
 - Cópias tocáveis (`services/media/playable_copy.rs`) em `<appDataDir>/playable-copies/`: MP4 sem recodificar de
   vídeos cujo contêiner o webview não abre, com limite de disco e limpeza após 30 dias sem uso
   (`docs/media-and-sync.md`).
-- `MediaToolkit` (probe e thumbnail, usado pelo pipeline), `TrackToolkit` (faixas e extração de legendas) e
+- `MediaToolkit` (probe e thumbnail, usado pelo pipeline), `TrackToolkit` (faixas, capítulos, extração de legendas e de fontes) e
   `CopyToolkit` (contêiner e remux das cópias tocáveis) abstraem o ffmpeg para os testes. Comandos que entregam caminhos ao ffmpeg ou ao sistema usam `library::library_file`.
+- Fontes das legendas estilizadas (`services/media/fonts.rs`): anexos do vídeo, com limite de quantidade e tamanho,
+  extraídos para uma pasta temporária e enviados ao webview como bytes (`SubtitleFonts`, `ArrayBuffer` nos bindings).
 - Pipeline (`services/media/processing`): jobs por pasta, um pool fixo de workers e um único escritor em lote,
   cancelável sem deixar nada pela metade.
 
@@ -243,7 +246,9 @@ src/
 
 ## Segurança
 
-- CSP real em `tauri.conf.json` (a `devCsp` libera scripts inline e o websocket do Vite).
+- CSP real em `tauri.conf.json` (a `devCsp` libera scripts inline e o websocket do Vite). Para o JASSUB, ela aceita
+  compilar WebAssembly (`'wasm-unsafe-eval'`, que não libera `eval`) e ler os arquivos do próprio app
+  (`connect-src 'self'`); nada na internet. A busca de fontes dele fica desligada (`queryFonts: false`).
 - Escopo do asset protocol vazio na config e liberado em tempo de execução só para as pastas da biblioteca, as
   thumbnails e as cópias tocáveis. Pastas removidas deixam de ser servidas no próximo início (a API do Tauri só amplia escopos).
 - WebView2 recebe `--enable-blink-features=AudioVideoTracks` (troca de faixa de áudio) além das flags padrão do wry

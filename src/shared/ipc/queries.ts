@@ -137,3 +137,25 @@ export function useSubtitleStyleQuery() {
         staleTime: Number.POSITIVE_INFINITY,
     });
 }
+
+/**
+ * Saves how subtitles look. The player and the preview change at once (the shared query is updated first) and go
+ * back if the backend refuses the style.
+ */
+export function useSaveSubtitleStyle() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (style: SubtitleStyle) => call(commands.updateSubtitleStyle(style)),
+        onMutate: async (style) => {
+            await queryClient.cancelQueries({ queryKey: queryKeys.subtitleStyle() });
+            const previous = queryClient.getQueryData<SubtitleStyle>(queryKeys.subtitleStyle());
+            queryClient.setQueryData(queryKeys.subtitleStyle(), style);
+            return { previous };
+        },
+        onSuccess: (saved) => queryClient.setQueryData(queryKeys.subtitleStyle(), saved),
+        onError: (error, _style, context) => {
+            queryClient.setQueryData(queryKeys.subtitleStyle(), context?.previous);
+            toast({ title: "Could not save the subtitle style", description: errorMessage(error), tone: "danger" });
+        },
+    });
+}

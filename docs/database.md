@@ -9,7 +9,8 @@ no `CLAUDE.md`.
   `app_settings`, `folder_settings`, `hidden_folders`.
 - Settings: `watched_threshold`, `watch_folders`, `recent_folder_icons`, `player_preferences` (campos ausentes recebem o padrão; campos inválidos, um a um),
   `keyboard_shortcuts` (ações ausentes recebem o padrão; teclas inválidas são descartadas ação por ação),
-  `subtitle_style`, `sidebar_preferences` (largura inválida volta ao padrão sem perder o estado recolhido),
+  `subtitle_style` (`styled`: `original` ou `simplified`, padrão `original` também para estilos salvos antes da 2.11),
+  `sidebar_preferences` (largura inválida volta ao padrão sem perder o estado recolhido),
   `library_folder_sort` (modo desconhecido vira `custom`). A leitura toma cada campo salvo que ainda é válido para o tipo (`merge_onto_default`), então um
   campo ilegível volta ao padrão sem perder os outros.
 - Settings da verificação de atualizações, locais da máquina (não vão no export, e o import não os toca, como as

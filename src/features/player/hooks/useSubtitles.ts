@@ -4,10 +4,10 @@ import { errorMessage } from "../../../shared/ipc/client";
 import type { Cue } from "../../../shared/lib/subtitles";
 import { toast } from "../../../shared/ui";
 import { defaultSubtitleSource, type SubtitleSource } from "../lib/tracks";
-import { useEmbeddedSubtitleCues, useMediaTracks, useSubtitleCues } from "../queries";
+import { type LoadedSubtitles, useEmbeddedSubtitles, useExternalSubtitles, useMediaTracks } from "../queries";
 import { playerPreferences, usePlayerStore } from "../store";
 
-const NO_CUES: readonly Cue[] = [];
+const NO_SUBTITLES: LoadedSubtitles = { cues: [], ass: null };
 
 export type SubtitlesState = {
     /** Whether there is a subtitle file next to the video. */
@@ -20,7 +20,10 @@ export type SubtitlesState = {
     active: SubtitleSource | null;
     /** The embedded track being extracted, if any. */
     extracting: number | null;
+    /** The text of the source shown, line by line. */
     cues: readonly Cue[];
+    /** The whole file of the source shown, when it is ASS and so brings its own styling. */
+    ass: string | null;
     /** Shows a source (turning subtitles on), or turns them off with `null`. */
     choose: (source: SubtitleSource | null) => void;
 };
@@ -32,18 +35,18 @@ export type SubtitlesState = {
 export function useSubtitles(path: string): SubtitlesState {
     // Until the saved preferences load, "on" is only the default: extracting then could read a whole file for nothing.
     const enabled = usePlayerStore((state) => state.hydrated && state.subtitlesEnabled);
-    const file = useSubtitleCues(path);
+    const file = useExternalSubtitles(path);
     const tracks = useMediaTracks(path);
     // `undefined` until the user picks: the default source applies.
     const [choice, setChoice] = useState<SubtitleSource | null | undefined>(undefined);
     const previous = useRef<SubtitleSource | null | undefined>(undefined);
 
-    const fileCues = file.data ?? NO_CUES;
-    const hasFile = fileCues.length > 0;
+    const fileSubtitles = file.data ?? NO_SUBTITLES;
+    const hasFile = fileSubtitles.cues.length > 0;
     const subtitleTracks = tracks.data?.subtitles ?? null;
     const active = choice === undefined ? defaultSubtitleSource(hasFile, subtitleTracks ?? []) : choice;
     const embeddedIndex = enabled && active?.kind === "embedded" ? active.index : null;
-    const embedded = useEmbeddedSubtitleCues(path, embeddedIndex);
+    const embedded = useEmbeddedSubtitles(path, embeddedIndex);
 
     // A track that cannot be extracted goes back to what was shown before.
     useEffect(() => {
@@ -67,6 +70,8 @@ export function useSubtitles(path: string): SubtitlesState {
         playerPreferences.setSubtitlesEnabled(true);
     };
 
+    const shown = (active?.kind === "file" ? fileSubtitles : active && embedded.data) || NO_SUBTITLES;
+
     return {
         hasFile,
         tracks: subtitleTracks,
@@ -74,7 +79,8 @@ export function useSubtitles(path: string): SubtitlesState {
         available: hasFile || (subtitleTracks?.some((track) => track.isText) ?? false),
         active,
         extracting: embedded.isFetching ? embeddedIndex : null,
-        cues: active?.kind === "file" ? fileCues : active?.kind === "embedded" ? (embedded.data ?? NO_CUES) : NO_CUES,
+        cues: shown.cues,
+        ass: shown.ass,
         choose,
     };
 }

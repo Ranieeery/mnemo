@@ -13,6 +13,7 @@ import { usePlayback } from "../hooks/usePlayback";
 import { usePlayerCommands } from "../hooks/usePlayerCommands";
 import { useProgressSaver } from "../hooks/useProgressSaver";
 import { useAutoHide, useFlash, useFullscreen } from "../hooks/useStageUi";
+import { useStyledSubtitles } from "../hooks/useStyledSubtitles";
 import { useSubtitleDelay } from "../hooks/useSubtitleDelay";
 import type { SubtitlesState } from "../hooks/useSubtitles";
 import { resumePosition } from "../lib/progress";
@@ -140,9 +141,15 @@ export function VideoStage({ path, video, subtitles, onEnded, onClose }: VideoSt
         onClose,
     });
 
-    const subtitle = subtitlesEnabled
-        ? cueTextAt(subtitles.cues, playback.currentTime - subtitleDelay.delayMs / 1000)
-        : "";
+    const styledContent = subtitlesEnabled && subtitleStyle.styled === "original" ? subtitles.ass : null;
+    const styledFailed = useStyledSubtitles({
+        videoRef,
+        path,
+        content: styledContent,
+        delayMs: subtitleDelay.delayMs,
+    });
+    const showsText = subtitlesEnabled && (styledContent === null || styledFailed);
+    const subtitle = showsText ? cueTextAt(subtitles.cues, playback.currentTime - subtitleDelay.delayMs / 1000) : "";
 
     return (
         // biome-ignore lint/a11y/noStaticElementInteractions: pointer movement only reveals the controls.

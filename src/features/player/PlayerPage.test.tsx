@@ -24,6 +24,30 @@ import { setWindowWidth } from "../../shared/test/window";
 import { PlayerPage } from "./components/PlayerPage";
 import { usePlayerStore } from "./store";
 
+/** Stands in for JASSUB, whose worker, WebAssembly and canvas jsdom cannot run. */
+const renderer = vi.hoisted(() => {
+    type FakeOptions = { subContent: string; fonts: (Uint8Array | string)[]; timeOffset: number };
+    class FakeRenderer {
+        readonly ready: Promise<void>;
+        readonly _worker = { terminate: () => {} };
+        destroyed = false;
+        timeOffset: number;
+        constructor(readonly options: FakeOptions) {
+            this.timeOffset = options.timeOffset;
+            this.ready = control.starts ? Promise.resolve() : Promise.reject(new Error("no WebAssembly"));
+            control.instances.push(this);
+        }
+        resize = async () => {};
+        manualRender = async () => {};
+        destroy = async () => {
+            this.destroyed = true;
+        };
+    }
+    const control = { FakeRenderer, instances: [] as FakeRenderer[], starts: true };
+    return control;
+});
+vi.mock("jassub", () => ({ default: renderer.FakeRenderer }));
+
 const SHOW = "D:\\Videos\\Show";
 const current = videoFixture({ id: 1, title: "Pilot", filePath: `${SHOW}\\Ep 1.mkv`, watchProgressSeconds: 300 });
 const next = videoFixture({ id: 2, title: "The Second One", filePath: `${SHOW}\\Ep 2.mkv` });
@@ -507,6 +531,133 @@ describe("PlayerPage", () => {
         expect(screen.queryByText("Hello there")).not.toBeInTheDocument();
         await user.keyboard("c");
         expect(screen.getByText("Hello there")).toBeInTheDocument();
+    });
+
+    describe("styled subtitles", () => {
+        const ASS = [
+            "[Events]",
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+            "Dialogue: 0,0:00:00.50,0:00:10.00,Sign,,0,0,0,,{\\pos(10,20)}Station",
+        ].join(NL);
+        const FONTS = new Uint8Array([2, 0, 0, 0, 7, 8]).buffer;
+        const assTrack = { ...embeddedTrack(0, "por"), codec: "ass" };
+
+        beforeEach(() => {
+            renderer.instances.length = 0;
+            renderer.starts = true;
+            // jsdom has no video frames; the renderer only needs to know the webview has them.
+            Object.assign(HTMLVideoElement.prototype, { requestVideoFrameCallback: () => 0 });
+        });
+        afterEach(() => {
+            Reflect.deleteProperty(HTMLVideoElement.prototype, "requestVideoFrameCallback");
+        });
+
+        function renderStyled(options: Options = {}) {
+            let style: SubtitleStyle = options.subtitleStyle ?? DEFAULT_SUBTITLE_STYLE;
+            return renderPlayer({
+                tracks: [assTrack],
+                ...options,
+                commands: {
+                    extract_subtitle: { format: "ass", content: ASS },
+                    get_subtitle_fonts: FONTS,
+                    get_subtitle_style: () => style,
+                    update_subtitle_style: (args: { style?: SubtitleStyle }) => {
+                        style = args.style ?? style;
+                        return style;
+                    },
+                    set_subtitle_delay: current,
+                    ...options.commands,
+                },
+            });
+        }
+
+        const drawing = () => waitFor(() => expect(renderer.instances.at(-1)?.destroyed).toBe(false));
+
+        it("draws an ASS track with the video's fonts, without its text", async () => {
+            const { calls } = renderStyled({ video: { ...current, subtitleDelayMs: 500 } });
+            await playingAt(1);
+            await drawing();
+            expect(renderer.instances[0]?.options).toMatchObject({
+                subContent: ASS,
+                queryFonts: false,
+                timeOffset: -0.5,
+            });
+            // The fallback font comes last, loaded from the start.
+            expect(renderer.instances[0]?.options.fonts).toEqual([
+                new Uint8Array([7, 8]),
+                expect.stringContaining("default.woff2"),
+            ]);
+            expect(callsOf(calls, "get_subtitle_fonts")).toEqual([{ path: current.filePath }]);
+            expect(screen.queryByText("Station")).not.toBeInTheDocument();
+        });
+
+        it("shows only the text when chosen in the menu, and goes back", async () => {
+            const { user, calls } = renderStyled();
+            await playingAt(1);
+            await drawing();
+            await user.click(screen.getByRole("button", { name: "Subtitles" }));
+            await user.click(await screen.findByRole("menuitemradio", { name: "Simplified" }));
+            expect(await screen.findByText("Station")).toBeInTheDocument();
+            expect(renderer.instances[0]?.destroyed).toBe(true);
+            expect(callsOf(calls, "update_subtitle_style")).toEqual([
+                { style: { ...DEFAULT_SUBTITLE_STYLE, styled: "simplified" } },
+            ]);
+
+            await user.click(screen.getByRole("button", { name: "Subtitles" }));
+            await user.click(await screen.findByRole("menuitemradio", { name: "Original" }));
+            await waitFor(() => expect(renderer.instances).toHaveLength(2));
+            expect(screen.queryByText("Station")).not.toBeInTheDocument();
+        });
+
+        it("follows the delay, stops with C and when the player closes", async () => {
+            const { user } = renderStyled();
+            await playingAt(1);
+            await drawing();
+            await user.keyboard("hh");
+            expect(renderer.instances[0]?.timeOffset).toBe(-0.2);
+            await user.keyboard("c");
+            expect(renderer.instances[0]?.destroyed).toBe(true);
+            await user.keyboard("c");
+            await waitFor(() => expect(renderer.instances).toHaveLength(2));
+            await drawing();
+            cleanup();
+            expect(renderer.instances[1]?.destroyed).toBe(true);
+        });
+
+        it("shows the text and says why when they cannot be drawn", async () => {
+            renderer.starts = false;
+            renderStyled();
+            await playingAt(1);
+            expect(await screen.findByText("Station")).toBeInTheDocument();
+            expect(screen.getByText("Could not draw the styled subtitles")).toBeInTheDocument();
+            expect(renderer.instances).toHaveLength(1);
+            expect(renderer.instances[0]?.destroyed).toBe(true);
+        });
+
+        it("draws them without the fonts when those cannot be read", async () => {
+            renderStyled({
+                commands: {
+                    get_subtitle_fonts: () => {
+                        throw commandError("timeout", "ffmpeg timed out");
+                    },
+                },
+            });
+            await playingAt(1);
+            await drawing();
+            expect(renderer.instances[0]?.options.fonts).toEqual([expect.stringContaining("default.woff2")]);
+            expect(await screen.findByText("Could not load the subtitle fonts")).toBeInTheDocument();
+        });
+
+        it("reads no fonts for other subtitles, and offers no styling for them", async () => {
+            const { user, calls } = renderPlayer({ subtitle: true });
+            await playingAt(1);
+            expect(await screen.findByText("Hello there")).toBeInTheDocument();
+            await user.click(screen.getByRole("button", { name: "Subtitles" }));
+            expect(await screen.findByRole("menuitem", { name: "Subtitle style…" })).toBeInTheDocument();
+            expect(screen.queryByRole("menuitemradio", { name: "Original" })).not.toBeInTheDocument();
+            expect(callsOf(calls, "get_subtitle_fonts")).toEqual([]);
+            expect(renderer.instances).toEqual([]);
+        });
     });
 
     describe("chapters", () => {

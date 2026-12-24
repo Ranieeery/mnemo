@@ -262,7 +262,7 @@ teclado e mouse (ver `CLAUDE.md`).
   velocidade (0.25×–2×), botões ±10s, feedback visual dos atalhos. Volume, mudo, velocidade, legendas e modo teatro
   ficam salvos entre sessões e valem para todo vídeo. O auto-hide esconde os controles após 3 s sem atividade
   durante a reprodução; foco de teclado dentro do player (`Tab`) os mostra e os mantém visíveis até sair dele. Com o
-  vídeo abaixo de 768 px de largura, os botões da direita (áudio, legendas, velocidade, frame, pin, mini, teatro, tela
+  vídeo abaixo de 800 px de largura, os botões da direita (áudio, legendas, velocidade, frame, pin, mini, teatro, tela
   cheia) ficam numa segunda linha, alinhados à direita (container query no palco); nada é escondido.
 - Legendas externas com o mesmo nome do vídeo (`.srt`, `.vtt`, `.sub`, `.ass`) e legendas embutidas no arquivo
   (MKV, MP4): o ffprobe lista as faixas (`list_media_tracks`) e o ffmpeg extrai a escolhida sob demanda
@@ -287,10 +287,20 @@ teclado e mouse (ver `CLAUDE.md`).
   visíveis) e fonte (a do app ou as famílias genéricas do sistema: sans, serif, mono; nada embutido). Setting tipado
   `subtitle_style` (`domain/subtitle_style.rs`); `shared/lib/subtitleStyle.ts` gera o CSS e `shared/video/SubtitleLine`
   desenha a linha no player e na prévia. Com os controles visíveis a linha sobe acima deles (`--subtitle-clearance`),
-  mais quando os botões ocupam duas linhas (vídeo com menos de 50rem). Os padrões reproduzem o visual anterior. Estilos próprios de ASS são
-  ignorados: letreiros aparecem só como texto, junto do diálogo e sem repetir cópias simultâneas do mesmo texto
-  (camadas de contorno e preenchimento); desenhos vetoriais (`\p1`) e as linhas geradas por karaokê (efeito `fx`,
-  uma por sílaba) ficam de fora (`shared/lib/subtitles/ass.ts`).
+  mais quando os botões ocupam duas linhas (vídeo com menos de 50rem). Os padrões reproduzem o visual anterior.
+- Legendas estilizadas (ASS/SSA, em arquivo ou dentro do vídeo): `styled` em `subtitle_style`, em Settings ("Styled
+  subtitles") e no menu de legendas quando a legenda mostrada é ASS.
+  - `original` (padrão): desenhadas como no arquivo, com fontes, cores, posições, animações e karaokê, pelo JASSUB
+    (libass em WebAssembly; `lib/styledRenderer.ts` e `hooks/useStyledSubtitles`), num canvas que ele mantém logo depois
+    do `<video>`. O estilo do usuário não se aplica, e elas não sobem com os controles (tirariam os letreiros do
+    lugar). Usam as fontes anexadas ao vídeo e, para as que faltam, a Liberation Sans embutida; as do sistema e da
+    internet nunca. O atraso, a velocidade, a tela cheia e o mini player valem. Nada aparece até o desenho estar pronto
+    (1 a 2 s num arquivo pesado). Desenham no tamanho da tela, até 1080p.
+  - `simplified`: só o texto, no estilo do usuário: letreiros aparecem junto do diálogo, sem repetir cópias simultâneas
+    do mesmo texto (camadas de contorno e preenchimento); desenhos vetoriais (`\p1`) e as linhas geradas por karaokê
+    (efeito `fx`, uma por sílaba) ficam de fora (`shared/lib/subtitles/ass.ts`).
+  - Se não puderem ser desenhadas (webview sem suporte, WebAssembly que não carrega), um toast explica e aquele vídeo
+    mostra o texto simplificado. Sem as fontes, um toast avisa e elas são desenhadas com a fonte embutida.
 - Capítulos do arquivo (lidos pelo ffprobe junto com as faixas, `MediaTracks.chapters`; nada no banco): uma marca na
   barra de progresso no início de cada um, o nome acima do tempo ao passar o mouse e no valor do slider para leitor de
   tela, e o menu "Chapters", com o atual marcado. `Shift+←` e `Shift+→` pulam para o anterior e o próximo; voltar

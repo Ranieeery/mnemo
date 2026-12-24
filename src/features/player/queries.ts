@@ -1,10 +1,11 @@
 import { type QueryClient, useQuery } from "@tanstack/react-query";
-import { commands, type PlayerPreferences, type Video } from "../../shared/ipc/bindings";
+import { commands, type PlayerPreferences, type SubtitleFile, type Video } from "../../shared/ipc/bindings";
 import { call, errorMessage } from "../../shared/ipc/client";
 import { queryKeys } from "../../shared/ipc/queryKeys";
-import { parseSubtitles } from "../../shared/lib/subtitles";
+import { type Cue, parseSubtitles } from "../../shared/lib/subtitles";
 import { toast } from "../../shared/ui";
 import { updateCachedVideo } from "../../shared/video";
+import { unpackFonts } from "./lib/subtitleFonts";
 
 /** The library record of the video, or `null` when it was not processed yet (it still plays, without progress). */
 export function useVideoRecord(path: string) {
@@ -16,13 +17,24 @@ export function usePlaylist(path: string) {
     return useQuery({ queryKey: queryKeys.playlist(path), queryFn: () => call(commands.listPlaylist(path)) });
 }
 
-/** Cues of the external subtitle next to the video; empty when there is none. */
-export function useSubtitleCues(path: string) {
+/** Subtitles as text, with the whole file too when it brings its own styling. */
+export type LoadedSubtitles = {
+    cues: Cue[];
+    /** The file, when it is ASS. */
+    ass: string | null;
+};
+
+function loadSubtitles({ format, content }: SubtitleFile): LoadedSubtitles {
+    return { cues: parseSubtitles(format, content), ass: format === "ass" ? content : null };
+}
+
+/** The external subtitle next to the video; without cues when there is none. */
+export function useExternalSubtitles(path: string) {
     return useQuery({
         queryKey: queryKeys.subtitle(path),
-        queryFn: async () => {
+        queryFn: async (): Promise<LoadedSubtitles> => {
             const file = await call(commands.findSubtitle(path));
-            return file ? parseSubtitles(file.format, file.content) : [];
+            return file ? loadSubtitles(file) : { cues: [], ass: null };
         },
         staleTime: Number.POSITIVE_INFINITY,
     });
@@ -37,14 +49,11 @@ export function useMediaTracks(path: string) {
     });
 }
 
-/** Cues of an embedded subtitle track, extracted by ffmpeg on first use and kept for the session. */
-export function useEmbeddedSubtitleCues(path: string, index: number | null) {
+/** An embedded subtitle track, extracted by ffmpeg on first use and kept for the session. */
+export function useEmbeddedSubtitles(path: string, index: number | null) {
     return useQuery({
         queryKey: queryKeys.embeddedSubtitle(path, index ?? -1),
-        queryFn: async () => {
-            const file = await call(commands.extractSubtitle(path, index ?? -1));
-            return parseSubtitles(file.format, file.content);
-        },
+        queryFn: async () => loadSubtitles(await call(commands.extractSubtitle(path, index ?? -1))),
         enabled: index !== null,
         staleTime: Number.POSITIVE_INFINITY,
         // Extraction reads the whole file; a failure would only repeat.
@@ -59,6 +68,19 @@ export async function saveSubtitleDelay(queryClient: QueryClient, videoId: numbe
     } catch (error) {
         toast({ title: "Could not save the subtitle delay", description: errorMessage(error), tone: "danger" });
     }
+}
+
+/** The fonts attached to the video, for its styled subtitles. Tens of megabytes at times: let go of with the player. */
+export function useSubtitleFonts(path: string, enabled: boolean) {
+    return useQuery({
+        queryKey: queryKeys.subtitleFonts(path),
+        queryFn: async () => unpackFonts(await call(commands.getSubtitleFonts(path))),
+        enabled,
+        staleTime: Number.POSITIVE_INFINITY,
+        gcTime: 0,
+        structuralSharing: false,
+        retry: false,
+    });
 }
 
 /**

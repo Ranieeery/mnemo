@@ -10,10 +10,10 @@ import {
     type SubtitleStyle,
 } from "../../../shared/ipc/bindings";
 import { errorMessage } from "../../../shared/ipc/client";
-import { useSubtitleStyleQuery } from "../../../shared/ipc/queries";
+import { useSaveSubtitleStyle, useSubtitleStyleQuery } from "../../../shared/ipc/queries";
 import { capitalize } from "../../../shared/lib/capitalize";
 import { cx } from "../../../shared/lib/cx";
-import { SUBTITLE_COLORS } from "../../../shared/lib/subtitleStyle";
+import { STYLED_SUBTITLE_OPTIONS, SUBTITLE_COLORS } from "../../../shared/lib/subtitleStyle";
 import {
     Button,
     Card,
@@ -25,7 +25,6 @@ import {
     Slider,
     Switch,
 } from "../../../shared/ui";
-import { useSaveSubtitleStyle } from "../queries";
 import { SettingRow } from "./SettingRow";
 import { SubtitlePreview } from "./SubtitlePreview";
 
@@ -79,6 +78,17 @@ export function SubtitleStyleSection() {
                 </Button>
             </div>
             <Card className="divide-y divide-border">
+                <SettingRow
+                    title="Styled subtitles"
+                    description="ASS subtitles bring their own fonts, colors, positions and effects. Simplified shows only their text, in the style below."
+                >
+                    <ChoiceGroup
+                        label="Styled subtitles"
+                        value={style.styled}
+                        options={STYLED_SUBTITLE_OPTIONS}
+                        onChange={(styled) => change({ styled })}
+                    />
+                </SettingRow>
                 <SettingRow title="Size" description="Relative to the video, so subtitles grow in full screen.">
                     <SliderValue
                         label="Subtitle size"

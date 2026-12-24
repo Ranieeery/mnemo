@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
@@ -7,6 +8,18 @@ const host = process.env.TAURI_DEV_HOST;
 
 export default defineConfig({
     plugins: [react(), tailwindcss()],
+
+    resolve: {
+        alias: {
+            // Keeps a GPL dependency of JASSUB out of the app; the file says why.
+            "rvfc-polyfill": fileURLToPath(new URL("./src/features/player/lib/noFramePolyfill.ts", import.meta.url)),
+        },
+    },
+    // JASSUB draws styled subtitles in a worker that loads parts of itself on demand.
+    worker: { format: "es" },
+    // It finds its worker and WebAssembly next to its own files, which prebundling would move. Its dependencies in
+    // CommonJS still need it.
+    optimizeDeps: { exclude: ["jassub"], include: ["jassub > throughput", "jassub > lfa-ponyfill"] },
 
     // Keep Rust compiler errors visible in the terminal.
     clearScreen: false,
@@ -23,7 +36,8 @@ export default defineConfig({
                         // few icons used statically land next to the code that uses them.
                         {
                             name: "vendor",
-                            test: /node_modules[\\/](?!lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/])/,
+                            // JASSUB stays out too: it loads with the first styled subtitle.
+                            test: /node_modules[\\/](?!lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/]|(jassub|abslink|lfa-ponyfill|throughput)[\\/])/,
                             priority: 1,
                         },
                     ],

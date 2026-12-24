@@ -72,6 +72,8 @@ thumbnails, tags and watch progress in a local SQLite database.
   expanding it puts the window back exactly as it was.
 - **Pin window:** keep the whole Mnemo window on top of other apps at any size, from the player's controls or a key
   of your choice that works on every screen (until you unpin it or close the app).
+- **Styled subtitles:** `.ass` subtitles show as their authors made them, with their own fonts, colors, positions,
+  signs and karaoke, or as plain text if you prefer.
 - **Subtitle style:** size, color, background and its opacity, outline, position and font, with a live preview.
 - **Custom thumbnails:** use the frame on screen as a video's thumbnail, or go back to the automatic one.
 - **Watch status:** videos count as watched at 90% by default (adjustable from 50% to 100%) or when they end; mark
@@ -214,4 +216,6 @@ See [CLAUDE.md](CLAUDE.md) for the architecture and conventions.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details. Styled subtitles are drawn
+by [JASSUB](https://github.com/ThaUnknown/jassub), with parts under other licenses, listed in
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

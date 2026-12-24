@@ -50,6 +50,14 @@ describe("SubtitleStyleSection", () => {
         expect(screen.getByRole("radio", { name: "Yellow" })).toBeChecked();
     });
 
+    it("chooses how styled subtitles are shown", async () => {
+        const { user, saved } = renderSection();
+        await sample();
+        expect(screen.getByRole("button", { name: "Original" })).toHaveAttribute("aria-pressed", "true");
+        await user.click(screen.getByRole("button", { name: "Simplified" }));
+        await waitFor(() => expect(saved()).toEqual({ ...DEFAULT_SUBTITLE_STYLE, styled: "simplified" }));
+    });
+
     it("turns the background off and disables its opacity", async () => {
         const { user, saved } = renderSection();
         await sample();

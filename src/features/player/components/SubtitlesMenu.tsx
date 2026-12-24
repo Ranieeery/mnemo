@@ -1,9 +1,10 @@
 import { useNavigate } from "@tanstack/react-router";
 import { ExternalLink, Palette, RotateCcw, StepBack, StepForward, Subtitles } from "lucide-react";
 import { SUBTITLE_DELAY_STEP_MS } from "../../../shared/ipc/bindings";
-import { useKeyboardShortcuts } from "../../../shared/ipc/queries";
+import { useKeyboardShortcuts, useSaveSubtitleStyle, useSubtitleStyle } from "../../../shared/ipc/queries";
 import { cx } from "../../../shared/lib/cx";
 import { shortcutHint } from "../../../shared/lib/keyboard";
+import { STYLED_SUBTITLE_OPTIONS } from "../../../shared/lib/subtitleStyle";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -35,6 +36,8 @@ export function SubtitlesMenu({ path, subtitles, delay, enabled }: SubtitlesMenu
     const hasImageTracks = tracks?.some((track) => !track.isText) ?? false;
     const shortcuts = useKeyboardShortcuts();
     const navigate = useNavigate();
+    const style = useSubtitleStyle();
+    const saveStyle = useSaveSubtitleStyle();
 
     if (!available && tracksStatus !== "loading" && !hasImageTracks) {
         return <IconButton label="No subtitles for this video" icon={<Subtitles />} variant="overlay" disabled />;
@@ -120,6 +123,23 @@ export function SubtitlesMenu({ path, subtitles, delay, enabled }: SubtitlesMenu
                         >
                             Reset delay
                         </DropdownMenuItem>
+                    </>
+                )}
+                {subtitles.ass !== null && (
+                    <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel>Styling</DropdownMenuLabel>
+                        <DropdownMenuRadioGroup value={style.styled}>
+                            {STYLED_SUBTITLE_OPTIONS.map(({ value, label }) => (
+                                <DropdownMenuRadioItem
+                                    key={value}
+                                    value={value}
+                                    onSelect={() => saveStyle.mutate({ ...style, styled: value })}
+                                >
+                                    {label}
+                                </DropdownMenuRadioItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
                     </>
                 )}
                 <DropdownMenuSeparator />

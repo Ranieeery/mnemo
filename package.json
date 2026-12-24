@@ -27,6 +27,7 @@
     "@tanstack/react-virtual": "^3.14.13",
     "@tauri-apps/api": "^2.12.1",
     "@tauri-apps/plugin-dialog": "^2.8.1",
+    "jassub": "2.5.39",
     "lucide-react": "^1.52.0",
     "radix-ui": "^1.6.7",
     "react": "^19.3.0",

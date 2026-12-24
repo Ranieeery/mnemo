@@ -10,6 +10,7 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "resolveJsonModule": true,
+    "paths": { "rvfc-polyfill": ["./src/features/player/lib/noFramePolyfill.ts"] },
     "skipLibCheck": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,

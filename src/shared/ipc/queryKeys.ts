@@ -35,6 +35,7 @@ export const queryKeys = {
     subtitle: (path: string) => ["subtitle", path] as const,
     mediaTracks: (path: string) => ["media-tracks", path] as const,
     embeddedSubtitle: (path: string, index: number) => ["embedded-subtitle", path, index] as const,
+    subtitleFonts: (path: string) => ["subtitle-fonts", path] as const,
     settings: () => ["settings"] as const,
     playerPreferences: () => ["player-preferences"] as const,
     sidebarPreferences: () => ["sidebar-preferences"] as const,
