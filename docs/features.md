@@ -286,7 +286,8 @@ teclado e mouse (ver `CLAUDE.md`).
   contorno (nenhum, sombra, contorno), posição (0–40% da altura a partir da base, mais o espaço dos controles quando
   visíveis) e fonte (a do app ou as famílias genéricas do sistema: sans, serif, mono; nada embutido). Setting tipado
   `subtitle_style` (`domain/subtitle_style.rs`); `shared/lib/subtitleStyle.ts` gera o CSS e `shared/video/SubtitleLine`
-  desenha a linha no player e na prévia. Os padrões reproduzem o visual anterior. Estilos próprios de ASS são
+  desenha a linha no player e na prévia. Com os controles visíveis a linha sobe acima deles (`--subtitle-clearance`),
+  mais quando os botões ocupam duas linhas (vídeo com menos de 50rem). Os padrões reproduzem o visual anterior. Estilos próprios de ASS são
   ignorados: letreiros aparecem só como texto, junto do diálogo e sem repetir cópias simultâneas do mesmo texto
   (camadas de contorno e preenchimento); desenhos vetoriais (`\p1`) e as linhas geradas por karaokê (efeito `fx`,
   uma por sílaba) ficam de fora (`shared/lib/subtitles/ass.ts`).

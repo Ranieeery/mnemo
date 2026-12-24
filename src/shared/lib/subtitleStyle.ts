@@ -19,16 +19,15 @@ const edges: Record<SubtitleEdge, string> = {
 
 /** At 100%, the text is 2% of the video's width: about 18px in the window, larger in full screen. */
 const SIZE_AT_100 = 2;
-/** The controls bar is this tall; subtitles move above it while it shows. */
-const CONTROLS_CLEARANCE = "4.5rem";
 
 /**
  * Turns a subtitle style into CSS for the line (`box`, positioned from the bottom of the video) and its text. Sizes
- * use `cqw`, so the element holding the video must be a size container (`@container`).
+ * use `cqw`, so the element holding the video must be a size container (`@container`). `--subtitle-clearance` moves the
+ * line further up, over whatever covers the bottom of the video.
  */
-export function subtitleCss(style: SubtitleStyle, aboveControls: boolean): { box: CSSProperties; text: CSSProperties } {
+export function subtitleCss(style: SubtitleStyle): { box: CSSProperties; text: CSSProperties } {
     return {
-        box: { bottom: `calc(${style.position}% + ${aboveControls ? CONTROLS_CLEARANCE : "0px"})` },
+        box: { bottom: `calc(${style.position}% + var(--subtitle-clearance, 0px))` },
         text: {
             fontSize: `max(0.75rem, ${(style.size / 100) * SIZE_AT_100}cqw)`,
             lineHeight: 1.35,

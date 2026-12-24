@@ -7,8 +7,8 @@ const defaults: SubtitleStyle = { ...DEFAULT_SUBTITLE_STYLE };
 
 describe("subtitleCss", () => {
     it("draws the default look: white text on a dark background, near the bottom", () => {
-        const { box, text } = subtitleCss(defaults, false);
-        expect(box.bottom).toBe("calc(6% + 0px)");
+        const { box, text } = subtitleCss(defaults);
+        expect(box.bottom).toBe("calc(6% + var(--subtitle-clearance, 0px))");
         expect(text).toMatchObject({
             fontSize: "max(0.75rem, 2cqw)",
             fontFamily: "var(--font-sans)",
@@ -18,24 +18,17 @@ describe("subtitleCss", () => {
         });
     });
 
-    it("moves above the controls while they show", () => {
-        expect(subtitleCss(defaults, true).box.bottom).toBe("calc(6% + 4.5rem)");
-    });
-
     it("follows every option", () => {
-        const { box, text } = subtitleCss(
-            {
-                size: 150,
-                color: "yellow",
-                background: false,
-                backgroundOpacity: 40,
-                edge: "outline",
-                position: 20,
-                font: "serif",
-            },
-            false
-        );
-        expect(box.bottom).toBe("calc(20% + 0px)");
+        const { box, text } = subtitleCss({
+            size: 150,
+            color: "yellow",
+            background: false,
+            backgroundOpacity: 40,
+            edge: "outline",
+            position: 20,
+            font: "serif",
+        });
+        expect(box.bottom).toBe("calc(20% + var(--subtitle-clearance, 0px))");
         expect(text).toMatchObject({
             fontSize: "max(0.75rem, 3cqw)",
             fontFamily: "var(--font-serif)",
@@ -44,7 +37,7 @@ describe("subtitleCss", () => {
             padding: 0,
             textShadow: "var(--subtitle-edge-outline)",
         });
-        expect(subtitleCss({ ...defaults, edge: "none", font: "mono" }, false).text).toMatchObject({
+        expect(subtitleCss({ ...defaults, edge: "none", font: "mono" }).text).toMatchObject({
             textShadow: "none",
             fontFamily: "var(--font-mono)",
         });

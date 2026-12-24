@@ -13,6 +13,9 @@ type MiniPlayerControlsProps = {
     onClose: () => void;
 };
 
+/** Moves the subtitles over the controls while they show. */
+export const subtitlesOverMiniControls = "[--subtitle-clearance:4.5rem]";
+
 /** The few controls the mini player has room for; every player key still works. */
 export function MiniPlayerControls({ playback, visible, onExpand, onClose }: MiniPlayerControlsProps) {
     const shortcuts = useKeyboardShortcuts();

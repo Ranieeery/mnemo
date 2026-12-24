@@ -353,7 +353,24 @@ describe("PlayerPage", () => {
         expect(line).toHaveStyle({ color: "var(--color-subtitle-cyan)", fontFamily: "var(--font-mono)" });
         expect(line.style.backgroundColor).toBe("transparent");
         // Paused, the controls show, so the line sits above them.
-        expect(line.parentElement?.style.bottom).toBe("calc(20% + 4.5rem)");
+        expect(line.parentElement?.style.bottom).toBe("calc(20% + var(--subtitle-clearance, 0px))");
+    });
+
+    it("keeps the subtitles over the controls, also where the buttons take a second row", async () => {
+        // Regression: in a narrow window the line was drawn behind the seek bar.
+        const { user } = renderPlayer({ subtitle: true });
+        await playingAt(1);
+        const box = (await screen.findByText("Hello there")).parentElement;
+        const secondRow = screen.getByRole("button", { name: "Full screen" }).parentElement;
+        // The line and the buttons answer to the same width.
+        expect(secondRow).toHaveClass("@max-[50rem]:basis-full");
+        expect(box).toHaveClass("[--subtitle-clearance:4.5rem]", "@max-[50rem]:[--subtitle-clearance:7rem]");
+
+        // The mini player is narrow too, but its controls are always one row.
+        await user.keyboard("i");
+        expect(await screen.findByRole("button", { name: "Expand" })).toBeInTheDocument();
+        expect(box).toHaveClass("[--subtitle-clearance:4.5rem]");
+        expect(box).not.toHaveClass("@max-[50rem]:[--subtitle-clearance:7rem]");
     });
 
     it("leads from the subtitles menu to the subtitle style settings", async () => {

@@ -19,10 +19,10 @@ import { resumePosition } from "../lib/progress";
 import { audioFormatsOf } from "../lib/tracks";
 import { useMediaTracks } from "../queries";
 import { usePlayerStore } from "../store";
-import { MiniPlayerControls } from "./MiniPlayerControls";
+import { MiniPlayerControls, subtitlesOverMiniControls } from "./MiniPlayerControls";
 import { NoSoundNotice } from "./NoSoundNotice";
 import { PlayableCopyOverlay } from "./PlayableCopyOverlay";
-import { PlayerControls } from "./PlayerControls";
+import { PlayerControls, subtitlesOverControls } from "./PlayerControls";
 
 type VideoStageProps = {
     path: string;
@@ -191,7 +191,13 @@ export function VideoStage({ path, video, subtitles, onEnded, onClose }: VideoSt
                 onCancel={playable.cancel}
                 onOpenExternally={() => void openInDefaultPlayer(path)}
             />
-            {subtitle && <SubtitleLine text={subtitle} style={subtitleStyle} aboveControls={visible} />}
+            {subtitle && (
+                <SubtitleLine
+                    text={subtitle}
+                    style={subtitleStyle}
+                    className={cx(visible && (miniPlayer.mini ? subtitlesOverMiniControls : subtitlesOverControls))}
+                />
+            )}
             {/* What a key did, for screen readers. Always present so changes are announced; a new node per flash
                 repeats even the same text ("+10s" twice). */}
             <p role="status" className="sr-only">

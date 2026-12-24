@@ -74,6 +74,12 @@ type FrameCapture = {
     unavailable?: string;
 };
 
+/**
+ * Moves the subtitles over the controls while they show. Below the width where the buttons split in two rows (the same
+ * container query as theirs), the bar is one row taller.
+ */
+export const subtitlesOverControls = "[--subtitle-clearance:4.5rem] @max-[50rem]:[--subtitle-clearance:7rem]";
+
 export function PlayerControls({
     playback,
     path,
