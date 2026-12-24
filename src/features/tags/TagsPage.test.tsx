@@ -49,6 +49,7 @@ describe("TagsPage", () => {
         expect(screen.getByRole("button", { name: "Finale" })).toBeInTheDocument();
         // No video has both, so choosing it too would lead nowhere.
         expect(screen.queryByRole("button", { name: /^short/ })).not.toBeInTheDocument();
+        expect(screen.getByRole("status")).toHaveTextContent("2 videos tagged “anime”");
 
         await user.click(screen.getByRole("button", { name: "movie, 1 video" }));
         await waitFor(() => expect(screen.queryByRole("button", { name: "Pilot, watched" })).not.toBeInTheDocument());
@@ -56,6 +57,7 @@ describe("TagsPage", () => {
         const chosen = screen.getByRole("button", { name: "movie, 1 video" });
         expect(chosen).toHaveAttribute("aria-pressed", "true");
         expect(chosen).toHaveFocus();
+        expect(screen.getByRole("status")).toHaveTextContent("1 video tagged “anime” and “movie”");
 
         await user.click(chosen);
         expect(await screen.findByRole("button", { name: "Pilot, watched" })).toBeInTheDocument();
@@ -65,7 +67,7 @@ describe("TagsPage", () => {
         mockTags();
         const { user } = renderScreen(<Page initial={["anime"]} />);
         await user.click(await screen.findByRole("button", { name: "Watched" }));
-        expect(screen.getByRole("status")).toHaveTextContent("Showing 1 of 2 videos");
+        expect(screen.getByRole("status")).toHaveTextContent("Showing 1 of 2 videos tagged “anime”");
         expect(screen.queryByRole("button", { name: "Finale" })).not.toBeInTheDocument();
 
         await user.click(screen.getByRole("button", { name: "In progress" }));

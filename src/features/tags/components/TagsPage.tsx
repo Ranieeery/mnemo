@@ -17,6 +17,8 @@ import {
 import { useTaggedVideos } from "../queries";
 import { TagChoices } from "./TagChoices";
 
+const nameList = new Intl.ListFormat("en", { type: "conjunction" });
+
 const statusOptions = STATUS_FILTERS.map((status) => ({ value: status, label: statusLabels[status] }));
 
 type TagsPageProps = {
@@ -86,10 +88,12 @@ function TaggedVideos({ chosen, status, onChange }: TagsPageProps) {
             ) : (
                 <>
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <p role="status" className="text-body text-text-muted tabular-nums">
+                        <p role="status" className="min-w-0 text-body break-words text-text-muted tabular-nums">
                             {status === "all"
                                 ? plural(entries.length, "video")
                                 : `Showing ${shown.length} of ${plural(entries.length, "video")}`}
+                            {/* Naming them all says that every chosen tag counts, not any of them. */}
+                            {` tagged ${nameList.format(chosen.map((name) => `“${name}”`))}`}
                         </p>
                         <ChoiceGroup
                             label="Show"

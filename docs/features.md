@@ -403,7 +403,7 @@ teclado e mouse (ver `CLAUDE.md`).
 - Tela Tags (sidebar, `/tags?tags=["anime"]&status=`): as tags em uso como botões, em ordem alfabética, cada uma com
   quantos vídeos tem. Com mais de uma escolhida, só ficam os vídeos que têm todas, e só as tags que algum deles ainda
   tem (nenhuma combinação oferecida é vazia). O filtro de status é o da tela da pasta (`shared/video/statusFilter`), os
-  vídeos vêm por título e o card mostra a pasta. Vídeos de pastas escondidas e sumidos ficam de fora, inclusive das
+  vídeos vêm por título e o card mostra a pasta. O resumo diz as tags escolhidas ("2 videos tagged “a” and “b”"). Vídeos de pastas escondidas e sumidos ficam de fora, inclusive das
   contagens (as de Settings contam todos). Escolher troca a entrada do histórico: voltar sai da tela.
 - As tags sob o vídeo no player e as da lista em Settings são links para essa tela.
 - Nomes guardados sem espaços nas pontas e em minúsculas (" Anime " e "anime" são a mesma tag); quebras de linha e
