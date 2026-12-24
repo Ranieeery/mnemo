@@ -6,7 +6,7 @@ import { call, errorMessage } from "../ipc/client";
 import { queryKeys } from "../ipc/queryKeys";
 import { formatDuration } from "../lib/formatDuration";
 import { toast } from "../ui";
-import { replaceVideo } from "./replaceVideo";
+import { updateCachedVideo } from "./replaceVideo";
 
 /**
  * Marks a video as watched or unwatched. Every cached view updates immediately and rolls back if the backend
@@ -25,9 +25,7 @@ export function useSetWatched() {
                 isWatched: watched,
                 watchProgressSeconds: watched ? video.durationSeconds : 0,
             };
-            queryClient.setQueriesData({ queryKey: queryKeys.library }, (data: unknown) =>
-                data === undefined ? data : replaceVideo(data, optimistic)
-            );
+            updateCachedVideo(queryClient, optimistic);
             return { snapshot };
         },
         onError: (error, _variables, context) => {
@@ -50,9 +48,7 @@ export function useSetVideoThumbnail() {
         mutationFn: ({ video, positionSeconds }: { video: Video; positionSeconds: number | null }) =>
             call(commands.setVideoThumbnail(video.id, positionSeconds)),
         onSuccess: async (updated, { positionSeconds }) => {
-            queryClient.setQueriesData({ queryKey: queryKeys.library }, (data: unknown) =>
-                data === undefined ? data : replaceVideo(data, updated)
-            );
+            updateCachedVideo(queryClient, updated);
             toast(
                 positionSeconds === null
                     ? { title: "Restored the automatic thumbnail", tone: "success" }

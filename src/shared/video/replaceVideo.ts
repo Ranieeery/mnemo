@@ -1,4 +1,6 @@
+import type { QueryClient } from "@tanstack/react-query";
 import type { Video } from "../ipc/bindings";
+import { queryKeys } from "../ipc/queryKeys";
 
 function isVideo(value: object): value is Video {
     return "id" in value && "filePath" in value && "isWatched" in value && "watchProgressSeconds" in value;
@@ -11,6 +13,24 @@ function isVideo(value: object): value is Video {
 export function replaceVideo<T>(data: T, updated: Video): T;
 export function replaceVideo(data: unknown, updated: Video): unknown {
     return replaceIn(data, updated);
+}
+
+/**
+ * Puts a changed video in every cached view that shows it. The views keep their age: only the video is new, so one
+ * that another change made stale is still read again when shown (writing to the cache alone would mark it as fresh).
+ */
+export function updateCachedVideo(queryClient: QueryClient, updated: Video) {
+    for (const query of queryClient.getQueryCache().findAll({ queryKey: queryKeys.library })) {
+        const { data, dataUpdatedAt, isInvalidated } = query.state;
+        const next = replaceVideo(data, updated);
+        if (next === data) {
+            continue;
+        }
+        queryClient.setQueryData(query.queryKey, next, { updatedAt: dataUpdatedAt });
+        if (isInvalidated) {
+            query.invalidate();
+        }
+    }
 }
 
 function replaceIn(value: unknown, updated: Video): unknown {

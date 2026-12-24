@@ -6,7 +6,7 @@ import { useMediaTools } from "../../../shared/ipc/queries";
 import { queryKeys } from "../../../shared/ipc/queryKeys";
 import { formatDuration } from "../../../shared/lib/formatDuration";
 import { Button, ConfirmDialog, Dialog, Input, Textarea, toast } from "../../../shared/ui";
-import { replaceVideo, useSetVideoThumbnail, VideoThumbnail } from "../../../shared/video";
+import { updateCachedVideo, useSetVideoThumbnail, VideoThumbnail } from "../../../shared/video";
 
 type VideoDetailsDialogProps = {
     video: Video;
@@ -21,9 +21,7 @@ function useUpdateDetails() {
         mutationFn: ({ id, title, description }: { id: number; title: string; description: string }) =>
             call(commands.updateVideoDetails(id, title, description)),
         onSuccess: async (updated) => {
-            queryClient.setQueriesData({ queryKey: queryKeys.library }, (data: unknown) =>
-                data === undefined ? data : replaceVideo(data, updated)
-            );
+            updateCachedVideo(queryClient, updated);
             await queryClient.invalidateQueries({ queryKey: queryKeys.library });
             toast({ title: "Saved changes", tone: "success" });
         },

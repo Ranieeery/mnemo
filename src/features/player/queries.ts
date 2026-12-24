@@ -4,7 +4,7 @@ import { call, errorMessage } from "../../shared/ipc/client";
 import { queryKeys } from "../../shared/ipc/queryKeys";
 import { parseSubtitles } from "../../shared/lib/subtitles";
 import { toast } from "../../shared/ui";
-import { replaceVideo } from "../../shared/video";
+import { updateCachedVideo } from "../../shared/video";
 
 /** The library record of the video, or `null` when it was not processed yet (it still plays, without progress). */
 export function useVideoRecord(path: string) {
@@ -52,17 +52,10 @@ export function useEmbeddedSubtitleCues(path: string, index: number | null) {
     });
 }
 
-/** Puts a changed video in every cached view. */
-function showUpdated(queryClient: QueryClient, updated: Video) {
-    queryClient.setQueriesData({ queryKey: queryKeys.library }, (data: unknown) =>
-        data === undefined ? data : replaceVideo(data, updated)
-    );
-}
-
 /** Keeps a video's subtitle delay. A plain function because the last save can happen while the player unmounts. */
 export async function saveSubtitleDelay(queryClient: QueryClient, videoId: number, delayMs: number): Promise<void> {
     try {
-        showUpdated(queryClient, await call(commands.setSubtitleDelay(videoId, delayMs)));
+        updateCachedVideo(queryClient, await call(commands.setSubtitleDelay(videoId, delayMs)));
     } catch (error) {
         toast({ title: "Could not save the subtitle delay", description: errorMessage(error), tone: "danger" });
     }
@@ -79,7 +72,7 @@ export async function saveProgress(
     finished: boolean
 ): Promise<Video> {
     const updated = await call(commands.saveProgress(video.id, positionSeconds, finished));
-    showUpdated(queryClient, updated);
+    updateCachedVideo(queryClient, updated);
     if (updated.isWatched !== video.isWatched) {
         // Becoming watched moves the video between home sections and changes folder progress.
         await queryClient.invalidateQueries({ queryKey: queryKeys.library });

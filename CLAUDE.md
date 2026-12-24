@@ -155,7 +155,8 @@ src/
   editor de tags, settings + pastas + tags) são compostos em `app/`, nunca por import entre features. Cada feature
   expõe só o seu `index.ts`.
 - Dados: tudo o que deriva da biblioteca fica sob a query key `["library"]`; mutações invalidam esse prefixo.
-  "Marcar como assistido" é otimista com rollback (`shared/video/replaceVideo` atualiza o vídeo em qualquer cache).
+  "Marcar como assistido" é otimista com rollback (`updateCachedVideo`, em `shared/video`, atualiza o vídeo em qualquer cache sem
+  marcar a tela como recém-carregada; não use `setQueriesData` para isso).
 - Navegação, player e sidebar (histórico, preferências salvas, painéis redimensionáveis): `docs/features.md`.
 
 ### Princípios

@@ -1,7 +1,7 @@
 export { entryDescription, entryTitle, toEntry, watchedFraction } from "./entry";
 export { folderVisibility, nearestHiddenFolder, useFolderVisibility, useSetFolderHidden } from "./folderVisibility";
 export { HiddenFolderMark, hiddenFolderLabel } from "./HiddenFolderMark";
-export { replaceVideo } from "./replaceVideo";
+export { updateCachedVideo } from "./replaceVideo";
 export { SubtitleLine } from "./SubtitleLine";
 export { isStatusFilter, matchesStatus, STATUS_FILTERS, type StatusFilter, statusLabels } from "./statusFilter";
 export { useFolderVisibilityItem } from "./useFolderVisibilityItem";
