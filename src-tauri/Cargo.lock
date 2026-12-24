@@ -2220,7 +2220,7 @@ dependencies = [
 
 [[package]]
 name = "mnemo"
-version = "2.10.0"
+version = "2.11.0"
 dependencies = [
  "icu_normalizer",
  "notify-debouncer-full",
