@@ -181,6 +181,11 @@ export const commands = {
 	 *  WebVTT otherwise. Reads the whole file, so it can take a few seconds on large videos.
 	 */
 	extractSubtitle: (path: string, index: number) => typedError<SubtitleFile, IpcError>(__TAURI_INVOKE("extract_subtitle", { path, index })),
+	/**
+	 *  The fonts attached to a library video, for drawing its styled subtitles. Raw bytes: each font comes after its length,
+	 *  a 32-bit little-endian number.
+	 */
+	getSubtitleFonts: (path: string) => typedError<ArrayBuffer, IpcError>(__TAURI_INVOKE("get_subtitle_fonts", { path })),
 	/**  Whether a library video the player could not open can get a playable copy; fails with the reason when it cannot. */
 	checkPlayableCopy: (path: string) => typedError<PlayableCopyCheck, IpcError>(__TAURI_INVOKE("check_playable_copy", { path })),
 	/**
@@ -278,7 +283,7 @@ export const DEFAULT_SIDEBAR_PREFERENCES = {"collapsed":false,"width":240} as co
 
 export const DEFAULT_SIDEBAR_WIDTH = 240 as const;
 
-export const DEFAULT_SUBTITLE_STYLE = {"background":true,"backgroundOpacity":78,"color":"white","edge":"shadow","font":"app","position":6,"size":100} as const;
+export const DEFAULT_SUBTITLE_STYLE = {"background":true,"backgroundOpacity":78,"color":"white","edge":"shadow","font":"app","position":6,"size":100,"styled":"original"} as const;
 
 export const DEFAULT_WATCHED_THRESHOLD = 0.9 as const;
 
@@ -801,6 +806,13 @@ export type SidebarPreferences = {
  */
 export type StartupSyncFailed = string;
 
+/**  How subtitles that bring their own styling (ASS) are drawn. */
+export type StyledSubtitles = 
+/**  As their author made them: fonts, colors, positions and effects. */
+"original" | 
+/**  Their text alone, in the look below, like any other subtitle. */
+"simplified";
+
 export type SubfolderEntry = {
 	name: string,
 	path: string,
@@ -827,6 +839,7 @@ export type SubtitleFont =
 export type SubtitleFormat = "srt" | "vtt" | "sub" | "ass";
 
 export type SubtitleStyle = {
+	styled: StyledSubtitles,
 	/**  Percent of the default size, in steps of 10. */
 	size: number,
 	color: SubtitleColor,

@@ -105,6 +105,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             media::find_subtitle,
             media::list_media_tracks,
             media::extract_subtitle,
+            media::get_subtitle_fonts,
             media::check_playable_copy,
             media::make_playable_copy,
             media::cancel_playable_copy,

@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use tauri::State;
 
-use crate::domain::models::{MediaToolsStatus, MediaTracks, ProcessingStatus, SubtitleFile, Video};
+use crate::domain::models::{MediaToolsStatus, MediaTracks, ProcessingStatus, SubtitleFile, SubtitleFonts, Video};
 use crate::domain::paths::is_within;
 use crate::domain::playable_copy::PlayableCopyCheck;
 use crate::error::AppResult;
@@ -85,6 +85,14 @@ pub async fn list_media_tracks(state: State<'_, AppState>, path: String) -> AppR
 #[specta::specta]
 pub async fn extract_subtitle(state: State<'_, AppState>, path: String, index: i64) -> AppResult<SubtitleFile> {
     media::tracks::extract_subtitle(&state.db, &media::Ffmpeg, path, index).await
+}
+
+/// The fonts attached to a library video, for drawing its styled subtitles. Raw bytes: each font comes after its length,
+/// a 32-bit little-endian number.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_subtitle_fonts(state: State<'_, AppState>, path: String) -> AppResult<SubtitleFonts> {
+    media::fonts::subtitle_fonts(&state.db, &media::Ffmpeg, path).await
 }
 
 /// Whether a library video the player could not open can get a playable copy; fails with the reason when it cannot.

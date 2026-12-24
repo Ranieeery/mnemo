@@ -2,13 +2,14 @@
 
 pub mod cover;
 mod ffprobe;
+pub mod fonts;
 pub mod playable_copy;
 mod process;
 pub mod processing;
 pub mod thumbnails;
 pub mod tracks;
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::future::Future;
 use std::path::Path;
 use std::time::Duration;
@@ -16,12 +17,14 @@ use std::time::Duration;
 use crate::domain::models::{MediaToolsStatus, MediaTracks, SubtitleFormat};
 use crate::domain::playable_copy::ContainerStreams;
 use crate::error::AppResult;
+use ffprobe::FontAttachment;
 use tokio_util::sync::CancellationToken;
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(30);
 const THUMBNAIL_TIMEOUT: Duration = Duration::from_secs(60);
 const VERSION_TIMEOUT: Duration = Duration::from_secs(10);
 const SUBTITLE_TIMEOUT: Duration = Duration::from_secs(120);
+const FONTS_TIMEOUT: Duration = Duration::from_secs(60);
 /// Copying streams runs at disk speed; a long video on a slow external drive still takes minutes.
 const REMUX_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 
@@ -102,6 +105,15 @@ impl MediaToolkit for Ffmpeg {
 pub trait TrackToolkit: Send + Sync {
     /// Audio and subtitle streams of `video`, and its chapters.
     fn tracks(&self, video: &Path) -> impl Future<Output = AppResult<MediaTracks>> + Send;
+    /// The fonts attached to `video`.
+    fn font_attachments(&self, video: &Path) -> impl Future<Output = AppResult<Vec<FontAttachment>>> + Send;
+    /// Writes each of the attachments `stream_indexes` of `video` to `dir`, in a file named after its index.
+    fn extract_attachments(
+        &self,
+        video: &Path,
+        stream_indexes: &[i64],
+        dir: &Path,
+    ) -> impl Future<Output = AppResult<()>> + Send;
     /// The subtitle stream `index` (among the subtitle streams), converted to `format` (WebVTT or ASS).
     fn extract_subtitle(
         &self,
@@ -128,6 +140,37 @@ impl TrackToolkit for Ffmpeg {
         )
         .await?;
         ffprobe::parse_tracks(&output)
+    }
+
+    async fn font_attachments(&self, video: &Path) -> AppResult<Vec<FontAttachment>> {
+        let output = process::run(
+            "ffprobe",
+            [
+                OsStr::new("-v"),
+                OsStr::new("quiet"),
+                OsStr::new("-print_format"),
+                OsStr::new("json"),
+                OsStr::new("-show_streams"),
+                video.as_os_str(),
+            ],
+            PROBE_TIMEOUT,
+        )
+        .await?;
+        ffprobe::parse_font_attachments(&output)
+    }
+
+    async fn extract_attachments(&self, video: &Path, stream_indexes: &[i64], dir: &Path) -> AppResult<()> {
+        let mut args: Vec<OsString> = vec!["-v".into(), "error".into()];
+        for index in stream_indexes {
+            // By index and to a name of ours: the names in the file can hold anything, even a path.
+            args.push(format!("-dump_attachment:{index}").into());
+            args.push(dir.join(index.to_string()).into());
+        }
+        args.extend(["-i".into(), video.into()]);
+        // Writing attachments is a side effect of opening the file. Without an output ffmpeg reports a failure, so it
+        // gets an empty one.
+        args.extend(["-map", "0:v:0", "-c", "copy", "-t", "0", "-f", "null", "-"].map(OsString::from));
+        process::run("ffmpeg", args, FONTS_TIMEOUT).await.map(drop)
     }
 
     async fn extract_subtitle(&self, video: &Path, index: i64, format: SubtitleFormat) -> AppResult<String> {
@@ -338,7 +381,7 @@ mod tests {
     /// `cargo test -- --ignored real_ffmpeg`
     #[tokio::test]
     #[ignore = "needs ffmpeg and ffprobe on the PATH"]
-    async fn real_ffmpeg_lists_tracks_and_extracts_an_embedded_subtitle() {
+    async fn real_ffmpeg_lists_tracks_and_extracts_a_subtitle_and_a_font() {
         let dir = tempfile::tempdir().unwrap();
         let srt = dir.path().join("subs.srt");
         std::fs::write(&srt, "1\n00:00:00,500 --> 00:00:02,000\nHello there\n").unwrap();
@@ -349,6 +392,9 @@ mod tests {
              [CHAPTER]\nTIMEBASE=1/1000\nSTART=1500\nEND=3000\ntitle=Part A\n",
         )
         .unwrap();
+        // Any bytes do: ffmpeg copies attachments as they are.
+        let font = dir.path().join("Odd font.ttf");
+        std::fs::write(&font, b"font bytes").unwrap();
         let video = dir.path().join("sample.mkv");
         process::run(
             "ffmpeg",
@@ -373,6 +419,10 @@ mod tests {
                 OsStr::new("2"),
                 OsStr::new("-metadata:s:s:0"),
                 OsStr::new("language=eng"),
+                OsStr::new("-attach"),
+                font.as_os_str(),
+                OsStr::new("-metadata:s:t"),
+                OsStr::new("mimetype=application/x-truetype-font"),
                 OsStr::new("-y"),
                 video.as_os_str(),
             ],
@@ -392,6 +442,15 @@ mod tests {
             .map(|chapter| (chapter.start_seconds, chapter.title.as_deref()))
             .collect();
         assert_eq!(chapters, [(0.0, Some("Opening")), (1.5, Some("Part A"))]);
+
+        let fonts = Ffmpeg.font_attachments(&video).await.unwrap();
+        assert_eq!(fonts.len(), 1);
+        let index = fonts[0].stream_index;
+        Ffmpeg.extract_attachments(&video, &[index], dir.path()).await.unwrap();
+        assert_eq!(
+            std::fs::read(dir.path().join(index.to_string())).unwrap(),
+            b"font bytes"
+        );
 
         let vtt = Ffmpeg.extract_subtitle(&video, 0, SubtitleFormat::Vtt).await.unwrap();
         assert!(vtt.starts_with("WEBVTT"), "{vtt}");

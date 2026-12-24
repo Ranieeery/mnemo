@@ -195,6 +195,71 @@ pub fn parse_tracks(json: &[u8]) -> AppResult<MediaTracks> {
     Ok(tracks)
 }
 
+/// A font attached to a video.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FontAttachment {
+    /// Position among all the streams of the file.
+    pub stream_index: i64,
+    pub size: u64,
+}
+
+#[derive(Deserialize)]
+struct AttachmentOutput {
+    #[serde(default)]
+    streams: Vec<AttachmentStream>,
+}
+
+#[derive(Deserialize)]
+struct AttachmentStream {
+    index: i64,
+    codec_type: Option<String>,
+    codec_name: Option<String>,
+    extradata_size: Option<u64>,
+    #[serde(default)]
+    tags: AttachmentTags,
+}
+
+#[derive(Default, Deserialize)]
+struct AttachmentTags {
+    filename: Option<String>,
+    mimetype: Option<String>,
+}
+
+impl AttachmentStream {
+    /// ffprobe only knows the usual font types; some files declare theirs as plain data, told apart by the name.
+    fn is_font(&self) -> bool {
+        const EXTENSIONS: [&str; 5] = ["ttf", "otf", "ttc", "woff", "woff2"];
+        let extension = self
+            .tags
+            .filename
+            .as_deref()
+            .and_then(|name| name.rsplit_once('.'))
+            .map(|(_, extension)| extension.to_ascii_lowercase());
+        self.codec_type.as_deref() == Some("attachment")
+            && (matches!(self.codec_name.as_deref(), Some("ttf" | "otf"))
+                || self
+                    .tags
+                    .mimetype
+                    .as_deref()
+                    .is_some_and(|mimetype| mimetype.contains("font"))
+                || extension.is_some_and(|extension| EXTENSIONS.contains(&extension.as_str())))
+    }
+}
+
+/// Lists the attached fonts from `ffprobe -print_format json -show_streams` output.
+pub fn parse_font_attachments(json: &[u8]) -> AppResult<Vec<FontAttachment>> {
+    let output: AttachmentOutput = parse_json(json)?;
+    Ok(output
+        .streams
+        .into_iter()
+        .filter(AttachmentStream::is_font)
+        .map(|stream| FontAttachment {
+            stream_index: stream.index,
+            size: stream.extradata_size.unwrap_or_default(),
+        })
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -284,6 +349,26 @@ mod tests {
                 (2, None, None, false, false, false),
             ]
         );
+    }
+
+    #[test]
+    fn lists_the_attached_fonts_whatever_type_they_declare() {
+        let json = br#"{ "streams": [
+            { "index": 0, "codec_name": "h264", "codec_type": "video", "extradata_size": 44 },
+            { "index": 3, "codec_name": "ttf", "codec_type": "attachment", "extradata_size": 100,
+              "tags": { "filename": "Aero.ttf", "mimetype": "application/x-truetype-font" } },
+            { "index": 4, "codec_type": "attachment", "extradata_size": 200,
+              "tags": { "filename": "Odd.OTF", "mimetype": "application/octet-stream" } },
+            { "index": 5, "codec_type": "attachment", "extradata_size": 300, "tags": { "mimetype": "font/sfnt" } },
+            { "index": 6, "codec_type": "attachment", "tags": { "filename": "cover.jpg", "mimetype": "image/jpeg" } }
+        ] }"#;
+        let fonts: Vec<_> = parse_font_attachments(json)
+            .unwrap()
+            .into_iter()
+            .map(|font| (font.stream_index, font.size))
+            .collect();
+        assert_eq!(fonts, [(3, 100), (4, 200), (5, 300)]);
+        assert!(parse_font_attachments(b"{}").unwrap().is_empty());
     }
 
     #[test]

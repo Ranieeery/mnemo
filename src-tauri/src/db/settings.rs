@@ -648,7 +648,7 @@ mod tests {
 
     #[test]
     fn subtitle_style_keeps_readable_fields_and_repairs_the_rest() {
-        use crate::domain::subtitle_style::{SubtitleColor, SubtitleFont};
+        use crate::domain::subtitle_style::{StyledSubtitles, SubtitleColor, SubtitleFont};
 
         let connection = test_support::connection();
         assert_eq!(get::<Subtitles>(&connection).unwrap(), SubtitleStyle::default());
@@ -663,8 +663,14 @@ mod tests {
         assert_eq!(style.color, SubtitleColor::White);
         assert!(!style.background);
         assert_eq!(style.font, SubtitleFont::Serif);
+        // Styles saved before 2.11 say nothing about styled subtitles.
+        assert_eq!(style.styled, StyledSubtitles::Original);
 
-        let big = SubtitleStyle { size: 150, ..style };
+        let big = SubtitleStyle {
+            size: 150,
+            styled: StyledSubtitles::Simplified,
+            ..style
+        };
         assert_eq!(set::<Subtitles>(&connection, big).unwrap(), big);
         assert!(matches!(
             set::<Subtitles>(&connection, SubtitleStyle { size: 15, ..style }),

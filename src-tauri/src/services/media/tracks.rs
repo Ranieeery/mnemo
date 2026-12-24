@@ -50,6 +50,7 @@ mod tests {
     use super::*;
     use crate::domain::models::SubtitleTrack;
     use crate::services::library::add_folder;
+    use crate::services::media::ffprobe::FontAttachment;
     use crate::services::scanner::tests::tree;
 
     fn subtitle(index: i64, codec: &str, is_text: bool) -> SubtitleTrack {
@@ -81,6 +82,14 @@ mod tests {
                 ],
                 chapters: Vec::new(),
             })
+        }
+
+        async fn font_attachments(&self, _video: &Path) -> AppResult<Vec<FontAttachment>> {
+            Ok(Vec::new())
+        }
+
+        async fn extract_attachments(&self, _video: &Path, _stream_indexes: &[i64], _dir: &Path) -> AppResult<()> {
+            Ok(())
         }
 
         async fn extract_subtitle(&self, _video: &Path, index: i64, format: SubtitleFormat) -> AppResult<String> {

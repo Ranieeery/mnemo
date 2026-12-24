@@ -42,9 +42,20 @@ pub enum SubtitleFont {
     Mono,
 }
 
+/// How subtitles that bring their own styling (ASS) are drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum StyledSubtitles {
+    /// As their author made them: fonts, colors, positions and effects.
+    Original,
+    /// Their text alone, in the look below, like any other subtitle.
+    Simplified,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SubtitleStyle {
+    pub styled: StyledSubtitles,
     /// Percent of the default size, in steps of 10.
     pub size: i64,
     pub color: SubtitleColor,
@@ -57,10 +68,11 @@ pub struct SubtitleStyle {
     pub font: SubtitleFont,
 }
 
-/// The look subtitles had before they could be styled.
+/// Styled subtitles as they are in the file; for the others, the look they had before it could be changed.
 impl Default for SubtitleStyle {
     fn default() -> Self {
         Self {
+            styled: StyledSubtitles::Original,
             size: 100,
             color: SubtitleColor::White,
             background: true,

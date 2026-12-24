@@ -1,8 +1,10 @@
 //! Subtitles, media tracks and the player preferences.
 
 use serde::{Deserialize, Serialize};
-use specta::Type;
-use specta_typescript::Number;
+use specta::datatype::DataType;
+use specta::{Type, Types};
+use specta_typescript::{Number, define};
+use tauri::ipc::{InvokeResponseBody, IpcResponse};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -33,6 +35,29 @@ impl SubtitleFormat {
 pub struct SubtitleFile {
     pub format: SubtitleFormat,
     pub content: String,
+}
+
+/// The fonts attached to a video, sent as raw bytes (they can be tens of megabytes): each one after its length, a
+/// 32-bit little-endian number.
+#[derive(Debug, PartialEq, Eq)]
+pub struct SubtitleFonts(pub Vec<Vec<u8>>);
+
+impl IpcResponse for SubtitleFonts {
+    fn body(self) -> tauri::Result<InvokeResponseBody> {
+        let mut bytes = Vec::with_capacity(self.0.iter().map(|font| font.len() + 4).sum());
+        for font in self.0 {
+            let length = u32::try_from(font.len()).map_err(std::io::Error::other)?;
+            bytes.extend(length.to_le_bytes());
+            bytes.extend(font);
+        }
+        Ok(InvokeResponseBody::Raw(bytes))
+    }
+}
+
+impl Type for SubtitleFonts {
+    fn definition(_: &mut Types) -> DataType {
+        DataType::Reference(define("ArrayBuffer"))
+    }
 }
 
 /// The audio and subtitle streams inside a video file, in file order, and its chapters.
@@ -107,5 +132,19 @@ impl Default for PlayerPreferences {
             theater: false,
             up_next_width: None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fonts_are_packed_each_after_its_length() {
+        let InvokeResponseBody::Raw(bytes) = SubtitleFonts(vec![vec![7, 8, 9], Vec::new(), vec![1]]).body().unwrap()
+        else {
+            panic!("fonts were sent as JSON");
+        };
+        assert_eq!(bytes, [3, 0, 0, 0, 7, 8, 9, 0, 0, 0, 0, 1, 0, 0, 0, 1]);
     }
 }

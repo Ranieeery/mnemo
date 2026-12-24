@@ -20,6 +20,7 @@ describe("subtitleCss", () => {
 
     it("follows every option", () => {
         const { box, text } = subtitleCss({
+            ...defaults,
             size: 150,
             color: "yellow",
             background: false,
