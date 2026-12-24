@@ -18,10 +18,20 @@ export const DropdownMenu = Primitive.Root;
 export const DropdownMenuTrigger = Primitive.Trigger;
 export const DropdownMenuRadioGroup = Primitive.RadioGroup;
 
-export function DropdownMenuContent({ className, sideOffset = 6, ...props }: ComponentProps<typeof Primitive.Content>) {
+export function DropdownMenuContent({
+    className,
+    sideOffset = 6,
+    children,
+    ...props
+}: ComponentProps<typeof Primitive.Content>) {
     return (
         <Primitive.Portal>
-            <Primitive.Content sideOffset={sideOffset} className={cx(menuContentClasses, className)} {...props} />
+            <Primitive.Content sideOffset={sideOffset} className={cx(menuContentClasses, className)} {...props}>
+                {/* A menu taller than the room beside its button (a small window) scrolls, following the arrow keys. */}
+                <div className="max-h-[calc(var(--radix-dropdown-menu-content-available-height)-0.5rem)] overflow-y-auto">
+                    {children}
+                </div>
+            </Primitive.Content>
         </Primitive.Portal>
     );
 }
