@@ -1,6 +1,6 @@
 // PreToolUse hook: turns rules from CLAUDE.md into hard stops. Refuses editing the generated bindings, changing a
-// migration that already exists, and git commands that push, bring in or rewrite commits, skip the git hooks or create
-// branches or tags. Plain commits are allowed.
+// migration that already exists, and git commands that bring in or rewrite commits, overwrite or delete what is on the
+// remote, delete or move tags, skip the git hooks or create branches. Plain commits, pushes and new tags are allowed.
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { type HookInput, projectDir, readHookInput } from "./input";
@@ -8,8 +8,20 @@ import { type HookInput, projectDir, readHookInput } from "./input";
 const BINDINGS = "src/shared/ipc/bindings.ts";
 const MIGRATIONS = "src-tauri/src/db/migrations.rs";
 
-/** Subcommands that publish commits, or bring in or rewrite others. */
-const REFUSED = new Set(["push", "merge", "rebase", "cherry-pick", "revert", "am", "pull"]);
+/** Subcommands that bring in or rewrite commits. */
+const REFUSED = new Set(["merge", "rebase", "cherry-pick", "revert", "am", "pull"]);
+
+/** Whether a push does more than add commits and tags: forced, deleting, or to a branch with another name. */
+function rewritesRemote(args: string[]): boolean {
+    return args.some(
+        (arg) =>
+            /^--(force|delete|mirror|prune|all)/.test(arg) ||
+            // Short flags can be joined ("-fu").
+            /^-[a-z]*[fd]/.test(arg) ||
+            // "+main" forces; "main:other" writes to another branch and ":main" deletes it.
+            (!arg.startsWith("-") && /^\+|:/.test(arg))
+    );
+}
 
 function deny(reason: string): never {
     process.stdout.write(
@@ -47,10 +59,9 @@ function gitViolation(command: string): string | null {
         if (createsBranch) {
             return `git ${subcommand} ${args.join(" ")}`.trim();
         }
-        // A name creates a tag unless listing (`-l "2.*"`); flags alone only list.
-        const namesTag = args.some((arg) => !arg.startsWith("-")) && !has("-l", "--list");
-        if (subcommand === "tag" && (namesTag || has("-d", "--delete"))) {
-            return `git tag ${args.join(" ")}`;
+        const changesTag = subcommand === "tag" && has("-d", "--delete", "-f", "--force");
+        if (changesTag || (subcommand === "push" && rewritesRemote(args))) {
+            return `git ${subcommand} ${args.join(" ")}`;
         }
     }
     return null;
@@ -106,7 +117,7 @@ if (typeof toolInput.command === "string") {
     const violation = gitViolation(toolInput.command);
     if (violation) {
         deny(
-            `"${violation}" is not allowed in this repository (CLAUDE.md): only plain commits are. ` +
+            `"${violation}" is not allowed in this repository (CLAUDE.md): only plain commits, pushes and new tags are. ` +
                 "Hand the command over to the user instead."
         );
     }

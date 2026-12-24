@@ -1,14 +1,14 @@
 ---
 name: release
-description: Prepares a Mnemo release X.Y.Z. Bumps the version in the five files that carry it, drafts the release notes in the CLAUDE.md format from the changes since the last tag, and hands over the build, commit, tag and publish commands without running them.
+description: Prepares a Mnemo release X.Y.Z. Bumps the version in the five files that carry it, drafts the release notes in the CLAUDE.md format from the changes since the last tag, and, once the user approves the notes, builds, commits, tags, pushes and publishes.
 argument-hint: "X.Y.Z"
 disable-model-invocation: true
 ---
 
 # Release
 
-Prepares release `$ARGUMENTS`. You only change files and draft text. The user builds, commits, tags and
-publishes.
+Makes release `$ARGUMENTS`. Change the files and draft the notes, show them, and wait for the user's go-ahead before
+step 4, which publishes.
 
 ## 1. Check the request
 
@@ -56,12 +56,12 @@ Leave out changes that only touch tests, tooling or docs.
 
 Save the draft to `release-notes-<new>.md` in the scratchpad directory and show it in the reply.
 
-## 4. Hand over
+## 4. Publish
 
-Never run these yourself; the git guard blocks tagging and pushing anyway. Give them to the user in order. The
-Rust checks run inside `src-tauri`, so every later step must start back at the repository root: the paths below are
-relative to it. Tell the user to stop at the first command that fails. In particular, a failed `git commit` must
-never be followed by the tag, or the tag points at the previous commit.
+Run these in order and stop at the first one that fails. In particular, a failed `git commit` must never be followed by
+the tag, or the tag points at the previous commit. The Rust checks run inside `src-tauri`, so every later step must
+start back at the repository root: the paths below are relative to it. The build cannot replace the app while it is
+open, and the bundle folders keep the installers of earlier versions: attach only the ones of `<new>`.
 
 ```sh
 cd "$(git rev-parse --show-toplevel)"
@@ -75,7 +75,7 @@ git log -1 --format=%s        # must print chore(release): <new> before tagging
 git tag <new>
 git push && git push origin <new>
 gh release create <new> --title "<new>" --notes-file <notes file> --latest \
-  src-tauri/target/release/bundle/msi/*.msi src-tauri/target/release/bundle/nsis/*-setup.exe
+  src-tauri/target/release/bundle/msi/mnemo_<new>_*.msi src-tauri/target/release/bundle/nsis/mnemo_<new>_*-setup.exe
 ```
 
 The release must be published (no `--draft`, no `--prerelease`) and marked Latest: the app's update notice only sees

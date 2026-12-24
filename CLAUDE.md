@@ -17,8 +17,9 @@ explorador de arquivos, com metadados, thumbnails, tags e progresso de reproduç
 - **Compatibilidade de dados:** quem atualiza o app abre o `mnemo.db` atual sem perder nada (inclusive bancos criados
   pelas versões 1.x), e exports JSON antigos continuam importáveis.
 - **Git:** ao fim de um trabalho, com as checagens passando, faça o commit na branch atual sem pedir: um por mudança, só
-  com os arquivos dela, e **nunca** com linha de autoria (`Co-Authored-By` ou similar). Push, merge, rebase, branches,
-  tags e `--no-verify` continuam sendo só meus (o hook `.claude/hooks/guard.ts` os bloqueia): passe os comandos.
+  com os arquivos dela, e **nunca** com linha de autoria (`Co-Authored-By` ou similar). Numa release, faça também a tag, o
+  push e a publicação; fora dela, push só quando eu pedir. Merge, rebase, branches, force push, apagar tags e
+  `--no-verify` continuam sendo só meus (o hook `.claude/hooks/guard.ts` os bloqueia): passe os comandos.
 - Para mudanças grandes ou que alterem arquitetura, apresente um plano e aguarde aprovação antes de codar.
 - **Testes sempre que possível.** Todo bug corrigido ganha um teste de regressão.
 - Não crie arquivos desnecessários, não deixe código morto, não duplique lógica. Antes de criar um utilitário, procure
