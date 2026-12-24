@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ZOOM_IN_KEYS, ZOOM_OUT_KEYS, ZOOM_RESET_KEYS } from "../../../shared/ipc/bindings";
+import { FOCUS_SEARCH_KEY, ZOOM_IN_KEYS, ZOOM_OUT_KEYS, ZOOM_RESET_KEYS } from "../../../shared/ipc/bindings";
 import { useKeyboardShortcuts } from "../../../shared/ipc/queries";
 import { Button, Dialog, Kbd } from "../../../shared/ui";
 import { SHORTCUT_GROUPS } from "../lib/actions";
@@ -62,6 +62,9 @@ export function ShortcutsHelpDialog({ onClose, onCustomize }: ShortcutsHelpDialo
                         </Row>
                         <Row label="Show keyboard shortcuts">
                             <Kbd>?</Kbd>
+                        </Row>
+                        <Row label="Go to the search">
+                            <ActionKeys keys={[FOCUS_SEARCH_KEY]} />
                         </Row>
                         <Row label="Rename the focused library folder">
                             <Kbd>F2</Kbd>

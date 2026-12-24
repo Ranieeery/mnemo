@@ -415,6 +415,9 @@ teclado e mouse (ver `CLAUDE.md`).
 - Na home: no banco, por título, descrição e tags (as palavras podem estar divididas entre eles).
 - Dentro de uma pasta: nos nomes de arquivo em disco, recursiva, com progresso, incluindo vídeos ainda não processados.
   Mantém a ordem e o filtro da pasta (`sort`, `status`).
+- `Ctrl+K` (`app/layout/useSearchKey`) leva ao campo em qualquer tela com a barra superior, também ao digitar em outro
+  campo, com o texto selecionado; fecha a gaveta da sidebar se ela estiver aberta, e não age com um diálogo ou menu
+  aberto nem no player. O campo vazio e sem foco mostra a tecla.
 - O texto roda 300 ms depois da última tecla, na tela onde foi digitado: sair dela antes disso descarta a busca.
 
 ## Atalhos de teclado
@@ -424,8 +427,8 @@ teclado e mouse (ver `CLAUDE.md`).
   padrão, e uma tecla que o usuário já deu a outra ação fica com ela (a ação nova fica sem tecla). Gravação pela própria tecla (`Esc` cancela); conflito
   oferece "Use here instead"; reset por ação e "Restore all defaults" (com confirmação). Salvo na hora, com rollback.
 - Fixos: `Esc`, `?` (ajuda), `F2` (renomear a pasta da biblioteca focada, à frente de um atalho na mesma tecla), os
-  botões laterais do mouse e o zoom. Reservadas (não atribuíveis): `Esc`, `?`, `Tab`, `Shift+Tab`, `Enter` e as do zoom
-  (`Ctrl+=`, `Ctrl+Plus`, `Ctrl+-`, `Ctrl+0`; um atalho salvo com elas é descartado na leitura).
+  botões laterais do mouse, `Ctrl+K` e o zoom. Reservadas (não atribuíveis): `Esc`, `?`, `Tab`, `Shift+Tab`, `Enter`,
+  `Ctrl+K` e as do zoom (`Ctrl+=`, `Ctrl+Plus`, `Ctrl+-`, `Ctrl+0`); um atalho salvo com elas é descartado na leitura.
 - Zoom da interface (`domain/zoom.rs`, `shared/window/zoom.ts`), em qualquer tela, também em campos de texto, como no
   navegador: `Ctrl +` (ou `Ctrl Shift =` e o `+` do teclado numérico), `Ctrl -`, `Ctrl 0` e `Ctrl` com a roda do
   mouse (um passo por vez). Níveis 67–300% (`ZOOM_LEVELS`). O Rust grava o nível (`interface_zoom`) e o aplica ao

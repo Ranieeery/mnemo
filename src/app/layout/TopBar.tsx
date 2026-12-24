@@ -1,6 +1,7 @@
 import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Keyboard } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { type RefObject, useEffect, useMemo, useState } from "react";
+import { FOCUS_SEARCH_KEY } from "../../shared/ipc/bindings";
 import { useFolderName, useKeyboardShortcuts } from "../../shared/ipc/queries";
 import { debounce } from "../../shared/lib/debounce";
 import { shortcutHint } from "../../shared/lib/keyboard";
@@ -11,7 +12,8 @@ import { useHistoryNavigation } from "../navigation/useHistoryNavigation";
 /** Typing pauses this long before the search runs, so every keystroke does not hit the disk or the database. */
 const SEARCH_DEBOUNCE_MS = 300;
 
-export function TopBar() {
+/** `searchRef` is the search field, which a key focuses from any screen (`useSearchKey`). */
+export function TopBar({ searchRef }: { searchRef: RefObject<HTMLInputElement | null> }) {
     const { canGoBack, canGoForward, back, forward } = useHistoryNavigation();
     const shortcuts = useKeyboardShortcuts();
     const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -39,7 +41,12 @@ export function TopBar() {
                 />
             </div>
             {/* Each screen has its own field: a search typed on the screen being left, and not run yet, is dropped. */}
-            <SearchField key={folderPath ?? pathname} folderPath={folderPath} urlQuery={search.q ?? ""} />
+            <SearchField
+                key={folderPath ?? pathname}
+                folderPath={folderPath}
+                urlQuery={search.q ?? ""}
+                inputRef={searchRef}
+            />
             <IconButton
                 label="Keyboard shortcuts"
                 shortcut="?"
@@ -51,10 +58,16 @@ export function TopBar() {
     );
 }
 
+type SearchFieldProps = {
+    folderPath: string | undefined;
+    urlQuery: string;
+    inputRef: RefObject<HTMLInputElement | null>;
+};
+
 /**
  * Search of the current screen, kept in the URL (`q`): the library on the home page, files on disk inside a folder.
  */
-function SearchField({ folderPath, urlQuery }: { folderPath: string | undefined; urlQuery: string }) {
+function SearchField({ folderPath, urlQuery, inputRef }: SearchFieldProps) {
     const navigate = useNavigate();
     const folderLabel = useFolderName(folderPath ?? "");
     const [value, setValue] = useState(urlQuery);
@@ -96,6 +109,8 @@ function SearchField({ folderPath, urlQuery }: { folderPath: string | undefined;
             placeholder={folderPath ? `Search in ${folderLabel}` : "Search titles, descriptions and tags"}
             value={value}
             onValueChange={changeValue}
+            shortcut={FOCUS_SEARCH_KEY}
+            inputRef={inputRef}
             className="w-full"
         />
     );

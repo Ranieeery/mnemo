@@ -10,14 +10,18 @@ use specta::Type;
 
 use crate::error::AppError;
 
-/// Keys every screen needs for itself (leaving full screen, closing dialogs, the help, moving focus, the zoom keys of
-/// `domain::zoom`).
-pub const RESERVED_SHORTCUT_KEYS: [&str; 9] = [
+/// Moves the focus to the search field. Fixed and reserved, like the zoom keys.
+pub const FOCUS_SEARCH_KEY: &str = "Ctrl+K";
+
+/// Keys every screen needs for itself (leaving full screen, closing dialogs, the help, moving focus, the search, the
+/// zoom keys of `domain::zoom`).
+pub const RESERVED_SHORTCUT_KEYS: [&str; 10] = [
     "Escape",
     "?",
     "Tab",
     "Shift+Tab",
     "Enter",
+    FOCUS_SEARCH_KEY,
     "Ctrl+=",
     "Ctrl+Plus",
     "Ctrl+-",
@@ -371,6 +375,17 @@ mod tests {
         for key in ZOOM_IN_KEYS.iter().chain(&ZOOM_OUT_KEYS).chain(&ZOOM_RESET_KEYS) {
             assert!(RESERVED_SHORTCUT_KEYS.contains(key), "{key}");
         }
+    }
+
+    #[test]
+    fn a_stored_search_key_leaves_its_action() {
+        // Before 2.10 "Ctrl+K" could be given to any action.
+        let stored = KeyboardShortcuts {
+            mute: keys(&["Ctrl+K"]),
+            theater: keys(&["T", "Ctrl+K"]),
+            ..KeyboardShortcuts::default()
+        };
+        assert_eq!(repair_shortcuts(stored), KeyboardShortcuts::default());
     }
 
     #[test]

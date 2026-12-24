@@ -114,6 +114,7 @@ key until you give it one.
 |---|---|
 | `Alt+←` / mouse back button | Go back (closes the player) |
 | `Alt+→` / mouse forward button | Go forward (reopens the last video) |
+| `Ctrl+K` | Go to the search |
 | `?` | Show the keyboard shortcuts |
 | `F2` on a library folder in the sidebar | Rename it in the app |
 | `Esc` in the search field | Clear the search |

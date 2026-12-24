@@ -1,7 +1,9 @@
 import { Search, X } from "lucide-react";
-import { type KeyboardEvent, useRef } from "react";
+import { type KeyboardEvent, type RefObject, useRef } from "react";
 import { cx } from "../lib/cx";
+import { comboParts } from "../lib/keyboard";
 import { inputClasses } from "./Input";
+import { Kbd } from "./Kbd";
 import { Spinner } from "./Spinner";
 
 type SearchInputProps = {
@@ -12,15 +14,29 @@ type SearchInputProps = {
     placeholder?: string;
     /** Shows a spinner while results load. */
     busy?: boolean;
+    /** The key that focuses the field ("Ctrl+K"), shown in it while it is empty and out of focus. */
+    shortcut?: string;
+    /** For focusing the field from outside. */
+    inputRef?: RefObject<HTMLInputElement | null>;
     className?: string;
 };
 
-export function SearchInput({ value, onValueChange, label, placeholder, busy = false, className }: SearchInputProps) {
-    const inputRef = useRef<HTMLInputElement>(null);
+export function SearchInput({
+    value,
+    onValueChange,
+    label,
+    placeholder,
+    busy = false,
+    shortcut,
+    inputRef,
+    className,
+}: SearchInputProps) {
+    const ownRef = useRef<HTMLInputElement>(null);
+    const fieldRef = inputRef ?? ownRef;
 
     const clear = () => {
         onValueChange("");
-        inputRef.current?.focus();
+        fieldRef.current?.focus();
     };
 
     const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -32,20 +48,32 @@ export function SearchInput({ value, onValueChange, label, placeholder, busy = f
     };
 
     return (
-        <div className={cx("relative flex items-center", className)}>
+        <div className={cx("group/search relative flex items-center", className)}>
             <Search className="pointer-events-none absolute left-3 size-4 text-text-subtle" aria-hidden />
             <input
-                ref={inputRef}
+                ref={fieldRef}
                 type="search"
                 autoComplete="off"
                 aria-label={label}
                 aria-busy={busy || undefined}
+                aria-keyshortcuts={shortcut?.replace("Ctrl", "Control")}
                 value={value}
                 placeholder={placeholder}
                 onChange={(event) => onValueChange(event.target.value)}
                 onKeyDown={handleKeyDown}
                 className={cx(inputClasses, "pl-9 pr-9 [&::-webkit-search-cancel-button]:hidden")}
             />
+            {shortcut && !value && !busy && (
+                // Screen readers get it from `aria-keyshortcuts`.
+                <span
+                    aria-hidden
+                    className="pointer-events-none absolute right-2 flex gap-0.5 group-focus-within/search:hidden"
+                >
+                    {comboParts(shortcut).map((part) => (
+                        <Kbd key={part}>{part}</Kbd>
+                    ))}
+                </span>
+            )}
             <div className="absolute right-2 flex items-center">
                 {busy ? (
                     <Spinner className="text-text-muted" />

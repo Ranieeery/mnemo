@@ -204,6 +204,39 @@ describe("app shell", () => {
         );
     });
 
+    describe("Ctrl+K", () => {
+        it("goes to the search from any screen, also while typing, with its text ready to replace", async () => {
+            const { user } = renderApp("/", { search_library: [] });
+            const field = await screen.findByRole("searchbox");
+            await user.keyboard("{Control>}k{/Control}");
+            expect(field).toHaveFocus();
+            await user.keyboard("pilot");
+            await user.keyboard("{Control>}k{/Control}");
+            await user.keyboard("finale");
+            expect(field).toHaveValue("finale");
+        });
+
+        it("closes the drawer that covers the search", async () => {
+            setWindowWidth(800);
+            const { user } = renderApp("/");
+            const toggle = await screen.findByRole("button", { name: "Expand sidebar" });
+            await user.click(toggle);
+            await user.keyboard("{Control>}k{/Control}");
+            expect(screen.getByRole("searchbox")).toHaveFocus();
+            expect(toggle).toHaveAccessibleName("Expand sidebar");
+        });
+
+        it("waits while a dialog is open", async () => {
+            const { user } = renderApp("/");
+            const field = await screen.findByRole("searchbox");
+            await user.keyboard("?");
+            const help = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+            expect(within(help).getByText("Go to the search")).toBeInTheDocument();
+            await user.keyboard("{Control>}k{/Control}");
+            expect(field).not.toHaveFocus();
+        });
+    });
+
     it("drops a search typed on a screen left before it runs", async () => {
         const { user, router, calls } = renderApp("/", {
             search_library: [],

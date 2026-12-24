@@ -282,6 +282,8 @@ export const DEFAULT_SUBTITLE_STYLE = {"background":true,"backgroundOpacity":78,
 
 export const DEFAULT_WATCHED_THRESHOLD = 0.9 as const;
 
+export const FOCUS_SEARCH_KEY = "Ctrl+K" as const;
+
 export const FOLDER_COLORS = ["red","orange","amber","lime","green","teal","cyan","blue","violet","pink"] as const;
 
 export const MAX_FOLDER_NAME_CHARS = 100 as const;
@@ -322,7 +324,7 @@ export const NAMED_SHORTCUT_KEYS = ["Space","Plus","ArrowLeft","ArrowRight","Arr
 
 export const PLAYBACK_SPEED_STEP = 0.25 as const;
 
-export const RESERVED_SHORTCUT_KEYS = ["Escape","?","Tab","Shift+Tab","Enter","Ctrl+=","Ctrl+Plus","Ctrl+-","Ctrl+0"] as const;
+export const RESERVED_SHORTCUT_KEYS = ["Escape","?","Tab","Shift+Tab","Enter","Ctrl+K","Ctrl+=","Ctrl+Plus","Ctrl+-","Ctrl+0"] as const;
 
 export const SUBTITLE_DELAY_STEP_MS = 100 as const;
 

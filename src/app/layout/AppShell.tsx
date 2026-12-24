@@ -4,6 +4,7 @@ import { MediaToolsNotice, ProcessingBar } from "../../features/library";
 import { ScrollContainer, ScrollToTopButton } from "../../shared/ui";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
+import { useSearchKey } from "./useSearchKey";
 import { useSidebarDrawer } from "./useSidebarDrawer";
 
 /** Layout of the new interface: sidebar, top bar, status banners and the scrolling screen. */
@@ -11,6 +12,8 @@ export function AppShell() {
     const mainRef = useRef<HTMLElement>(null);
     useScreenChange(mainRef);
     const drawer = useSidebarDrawer();
+    const searchRef = useRef<HTMLInputElement>(null);
+    useSearchKey(searchRef, drawer);
 
     return (
         <div className="flex h-screen bg-background text-text">
@@ -25,7 +28,7 @@ export function AppShell() {
             <Sidebar drawer={drawer} />
             {/* Under the open drawer, the screen is out of reach of the keyboard and assistive technology. */}
             <div className="flex min-w-0 flex-1 flex-col" inert={drawer.open}>
-                <TopBar />
+                <TopBar searchRef={searchRef} />
                 <MediaToolsNotice />
                 <ProcessingBar />
                 <ScrollContainer className="flex-1">

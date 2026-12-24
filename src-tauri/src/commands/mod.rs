@@ -23,7 +23,9 @@ use crate::domain::player::{
     MAX_PLAYBACK_SPEED, MAX_SUBTITLE_DELAY_MS, MAX_UP_NEXT_WIDTH, MIN_PLAYBACK_SPEED, MIN_UP_NEXT_WIDTH,
     PLAYBACK_SPEED_STEP, SUBTITLE_DELAY_STEP_MS,
 };
-use crate::domain::shortcuts::{KeyboardShortcuts, MAX_KEYS_PER_SHORTCUT, NAMED_SHORTCUT_KEYS, RESERVED_SHORTCUT_KEYS};
+use crate::domain::shortcuts::{
+    FOCUS_SEARCH_KEY, KeyboardShortcuts, MAX_KEYS_PER_SHORTCUT, NAMED_SHORTCUT_KEYS, RESERVED_SHORTCUT_KEYS,
+};
 use crate::domain::subtitle_style::{
     MAX_SUBTITLE_POSITION, MAX_SUBTITLE_SIZE, MIN_SUBTITLE_SIZE, SUBTITLE_SIZE_STEP, SubtitleStyle,
 };
@@ -165,6 +167,7 @@ pub fn builder() -> Builder<tauri::Wry> {
         .constant("DEFAULT_SIDEBAR_PREFERENCES", SidebarPreferences::default())
         .constant("DEFAULT_KEYBOARD_SHORTCUTS", KeyboardShortcuts::default())
         .constant("RESERVED_SHORTCUT_KEYS", RESERVED_SHORTCUT_KEYS)
+        .constant("FOCUS_SEARCH_KEY", FOCUS_SEARCH_KEY)
         .constant("ZOOM_IN_KEYS", ZOOM_IN_KEYS)
         .constant("ZOOM_OUT_KEYS", ZOOM_OUT_KEYS)
         .constant("ZOOM_RESET_KEYS", ZOOM_RESET_KEYS)
